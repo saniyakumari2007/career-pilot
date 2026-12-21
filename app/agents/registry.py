@@ -1,0 +1,92 @@
+"""Registry describing the Career Manager and the 10 specialized agents."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class AgentDefinition:
+    key: str
+    name: str
+    milestone: str
+    responsibility: str
+    requires_approval: bool = False
+    status: str = "Planned"
+
+
+AGENT_REGISTRY: tuple[AgentDefinition, ...] = (
+    AgentDefinition(
+        key="career_manager",
+        name="Career Manager Agent",
+        milestone="M8",
+        responsibility=(
+            "Central LangGraph supervisor: assigns tasks, tracks execution, "
+            "handles failures, prevents duplicates, manages priorities, and builds reports."
+        ),
+    ),
+    AgentDefinition(
+        key="internship_discovery",
+        name="Internship Discovery Agent",
+        milestone="M2",
+        responsibility="Discovers verified internships, checks eligibility, extracts JDs, and scores fit.",
+    ),
+    AgentDefinition(
+        key="company_intelligence",
+        name="Company Intelligence Agent",
+        milestone="M3",
+        responsibility="Researches products, AI/ML work, hiring pages, and caches company intelligence.",
+    ),
+    AgentDefinition(
+        key="recruiter_research",
+        name="Recruiter Research Agent",
+        milestone="M3",
+        responsibility="Identifies publicly available recruiters, managers, researchers, and alumni.",
+    ),
+    AgentDefinition(
+        key="email_outreach",
+        name="Email Outreach Agent",
+        milestone="M4",
+        responsibility="Prepares personalized Gmail drafts, organizes threads, and tracks replies.",
+        requires_approval=True,
+    ),
+    AgentDefinition(
+        key="linkedin_networking",
+        name="LinkedIn Networking Assistant",
+        milestone="M5",
+        responsibility="Drafts personalized connection notes and follow-ups without scraping or automation.",
+        requires_approval=True,
+    ),
+    AgentDefinition(
+        key="application_assistant",
+        name="Application Assistant",
+        milestone="M6",
+        responsibility="Prepares answers, organizes documents, checks eligibility, and tracks deadlines.",
+        requires_approval=True,
+    ),
+    AgentDefinition(
+        key="resume_intelligence",
+        name="Resume Intelligence Agent",
+        milestone="M6",
+        responsibility="Parses PDF resumes, runs ATS checks, suggests grounded edits, and versions drafts.",
+        requires_approval=True,
+    ),
+    AgentDefinition(
+        key="skill_gap_analysis",
+        name="Skill Gap Analysis Agent",
+        milestone="M6",
+        responsibility="Aggregates market skill demand across opportunities and recommends learning priorities.",
+    ),
+    AgentDefinition(
+        key="interview_preparation",
+        name="Interview Preparation Agent",
+        milestone="M7",
+        responsibility="Generates role-specific Python, DSA, GenAI, and project questions with mock tracking.",
+    ),
+    AgentDefinition(
+        key="career_market_intelligence",
+        name="Career Market Intelligence Agent",
+        milestone="M7",
+        responsibility="Tracks emerging AI roles, hiring programmes, and writes monthly market reports.",
+    ),
+)

@@ -1,0 +1,425 @@
+"""Relational schema for CAREER PILOT (16 core tables + persistent system_state).
+
+Uses portable SQLAlchemy 2.0 types so migrating from SQLite to PostgreSQL
+only requires changing `DATABASE_URL` and running schema migrations.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Any
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.database.base import Base, TimestampMixin, new_id, utc_now
+
+APPLICATION_STATUSES: tuple[str, ...] = (
+    "Discovered",
+    "Under Review",
+    "Shortlisted",
+    "Ready to Apply",
+    "Submitted",
+    "Assessment",
+    "Interview",
+    "Selected",
+    "Rejected",
+    "Withdrawn",
+)
+
+VERIFICATION_STATUSES: tuple[str, ...] = (
+    "verified",
+    "partially_verified",
+    "needs_verification",
+    "unverified",
+)
+
+ELIGIBILITY_STATUSES: tuple[str, ...] = (
+    "eligible",
+    "ineligible",
+    "needs_verification",
+)
+
+
+class UserProfile(Base, TimestampMixin):
+    """Persistent editable user profile and internship preferences."""
+
+    __tablename__ = "user_profiles"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default="default")
+    full_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    degree: Mapped[str] = mapped_column(String(200), nullable=False)
+    university: Mapped[str] = mapped_column(String(200), nullable=False)
+    academic_year: Mapped[str] = mapped_column(String(120), nullable=False)
+    cgpa: Mapped[float | None] = mapped_column(Float, nullable=True)
+    cgpa_note: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    github_url: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+    linkedin_url: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+    email: Mapped[str] = mapped_column(String(255), default="", nullable=False)
+    primary_interests: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    flagship_project: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    leadership_roles: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    target_window: Mapped[str] = mapped_column(String(120), default="May–June 2027", nullable=False)
+    preferred_duration: Mapped[str] = mapped_column(String(120), default="Exactly 2 months", nullable=False)
+    location_priorities: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    preferred_opportunity_types: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    paid_preferred: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+
+
+class Company(Base, TimestampMixin):
+    """Permanent company intelligence record (prevents redundant research)."""
+
+    __tablename__ = "companies"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("cmp"))
+    dedup_key: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
+    website_url: Mapped[str] = mapped_column(String(500), default="", nullable=False)
+    careers_url: Mapped[str] = mapped_column(String(500), default="", nullable=False)
+    domain: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    primary_products: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    ai_ml_activities: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    relevant_departments: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    recruitment_info: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    hiring_signals: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    verification_status: Mapped[str] = mapped_column(
+        String(40), default="needs_verification", nullable=False
+    )
+    source_urls: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    last_researched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Opportunity(Base, TimestampMixin):
+    """Discovered internship / research programme record."""
+
+    __tablename__ = "opportunities"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("opp"))
+    dedup_key: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    company_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("companies.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    company_name: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
+    position: Mapped[str] = mapped_column(String(250), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    official_apply_url: Mapped[str] = mapped_column(String(700), default="", nullable=False)
+    source_url: Mapped[str] = mapped_column(String(700), default="", nullable=False)
+    discovered_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False, index=True
+    )
+    deadline: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)
+    duration: Mapped[str] = mapped_column(String(120), default="Unknown", nullable=False)
+    stipend: Mapped[str] = mapped_column(String(120), default="Unknown", nullable=False)
+    is_paid: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    location: Mapped[str] = mapped_column(String(200), default="Unknown", nullable=False)
+    work_mode: Mapped[str] = mapped_column(String(60), default="Unknown", nullable=False)
+    eligibility_text: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    eligibility_status: Mapped[str] = mapped_column(
+        String(40), default="needs_verification", nullable=False, index=True
+    )
+    required_skills: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    relevance_score: Mapped[float] = mapped_column(Float, default=0.0, nullable=False, index=True)
+    score_breakdown: Mapped[dict[str, float]] = mapped_column(JSON, default=dict, nullable=False)
+    verification_status: Mapped[str] = mapped_column(
+        String(40), default="needs_verification", nullable=False, index=True
+    )
+    application_status: Mapped[str] = mapped_column(
+        String(40), default="Discovered", nullable=False, index=True
+    )
+    uncertainty_notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+
+
+class Recruiter(Base, TimestampMixin):
+    """Publicly available recruiter / manager / researcher / alumni contact."""
+
+    __tablename__ = "recruiters"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("rec"))
+    dedup_key: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    company_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("companies.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    opportunity_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("opportunities.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    role: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    company_name: Mapped[str] = mapped_column(String(200), default="", nullable=False, index=True)
+    public_profile_url: Mapped[str] = mapped_column(String(700), default="", nullable=False)
+    public_email: Mapped[str] = mapped_column(String(255), default="", nullable=False)
+    relevance_note: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    discovered_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    contact_status: Mapped[str] = mapped_column(String(60), default="Identified", nullable=False)
+    source_note: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+
+
+class NetworkingHistory(Base, TimestampMixin):
+    """LinkedIn connection drafts, follow-up notes, and logged interactions."""
+
+    __tablename__ = "networking_history"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("net"))
+    recruiter_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("recruiters.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    opportunity_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("opportunities.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    platform: Mapped[str] = mapped_column(String(40), default="LinkedIn", nullable=False)
+    message_type: Mapped[str] = mapped_column(String(60), default="connection_request", nullable=False)
+    draft_content: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    status: Mapped[str] = mapped_column(String(40), default="Draft", nullable=False, index=True)
+    approval_status: Mapped[str] = mapped_column(String(40), default="pending", nullable=False)
+    interacted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+
+
+class Application(Base, TimestampMixin):
+    """Tracked internship application (prevents duplicate submissions)."""
+
+    __tablename__ = "applications"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("app"))
+    dedup_key: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    opportunity_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("opportunities.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    company_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("companies.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    resume_version_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("resume_versions.id", ondelete="SET NULL"), nullable=True
+    )
+    company_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    position: Mapped[str] = mapped_column(String(250), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(40), default="Discovered", nullable=False, index=True
+    )
+    official_form_url: Mapped[str] = mapped_column(String(700), default="", nullable=False)
+    deadline: Mapped[date | None] = mapped_column(Date, nullable=True)
+    prepared_answers: Mapped[dict[str, str]] = mapped_column(JSON, default=dict, nullable=False)
+    attached_documents: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    confirmation_details: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+
+
+class EmailRecord(Base, TimestampMixin):
+    """Gmail drafts, sent emails, and reply threads linked to opportunities/contacts."""
+
+    __tablename__ = "email_records"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("eml"))
+    dedup_key: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    company_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("companies.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    opportunity_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("opportunities.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    recruiter_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("recruiters.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    gmail_draft_id: Mapped[str] = mapped_column(String(128), default="", nullable=False)
+    gmail_message_id: Mapped[str] = mapped_column(String(128), default="", nullable=False)
+    gmail_thread_id: Mapped[str] = mapped_column(String(128), default="", nullable=False)
+    direction: Mapped[str] = mapped_column(String(20), default="outbound", nullable=False)
+    email_type: Mapped[str] = mapped_column(String(40), default="enquiry", nullable=False)
+    recipient: Mapped[str] = mapped_column(String(255), default="", nullable=False)
+    subject: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+    body: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    status: Mapped[str] = mapped_column(String(40), default="Draft", nullable=False, index=True)
+    approval_status: Mapped[str] = mapped_column(String(40), default="pending", nullable=False)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ResumeVersion(Base, TimestampMixin):
+    """Versioned resume storage with ATS notes and approval state."""
+
+    __tablename__ = "resume_versions"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("res"))
+    version_label: Mapped[str] = mapped_column(String(100), nullable=False)
+    target_opportunity_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("opportunities.id", ondelete="SET NULL"), nullable=True
+    )
+    source_file_path: Mapped[str] = mapped_column(String(500), default="", nullable=False)
+    extracted_text: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    extracted_skills: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    extracted_projects: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    ats_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    suggestions: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    approval_status: Mapped[str] = mapped_column(String(40), default="pending", nullable=False)
+    is_base: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+
+class Skill(Base, TimestampMixin):
+    """Tracked technical skill with user proficiency and market demand metrics."""
+
+    __tablename__ = "skills"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("skl"))
+    name: Mapped[str] = mapped_column(String(120), unique=True, nullable=False, index=True)
+    category: Mapped[str] = mapped_column(String(80), default="General", nullable=False)
+    user_has_skill: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    proficiency_level: Mapped[str] = mapped_column(String(40), default="unknown", nullable=False)
+    demand_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    priority: Mapped[str] = mapped_column(String(20), default="medium", nullable=False)
+    learning_recommendation: Mapped[str] = mapped_column(Text, default="", nullable=False)
+
+
+class Task(Base, TimestampMixin):
+    """Scheduled or ad-hoc task managed by the Career Manager Agent."""
+
+    __tablename__ = "tasks"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("tsk"))
+    idempotency_key: Mapped[str] = mapped_column(String(128), unique=True, nullable=False, index=True)
+    agent_name: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(250), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    priority: Mapped[int] = mapped_column(Integer, default=5, nullable=False)
+    status: Mapped[str] = mapped_column(String(40), default="pending", nullable=False, index=True)
+    retry_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    max_retries: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
+    scheduled_for: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    related_company_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    related_opportunity_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    last_error: Mapped[str] = mapped_column(Text, default="", nullable=False)
+
+
+class AgentExecution(Base):
+    """Immutable audit log of every agent action."""
+
+    __tablename__ = "agent_executions"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("exec"))
+    agent_name: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    task_description: Mapped[str] = mapped_column(Text, nullable=False)
+    timestamp: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False, index=True
+    )
+    input_reference: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    output_summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    execution_status: Mapped[str] = mapped_column(
+        String(40), default="success", nullable=False, index=True
+    )
+    error_details: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    related_company_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    related_opportunity_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+
+    __table_args__ = (
+        Index("ix_agent_executions_agent_ts", "agent_name", "timestamp"),
+    )
+
+
+class ErrorLog(Base):
+    """Structured error log for failure tracking and recovery diagnostics."""
+
+    __tablename__ = "error_logs"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("err"))
+    timestamp: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False, index=True
+    )
+    component: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    severity: Mapped[str] = mapped_column(String(20), default="ERROR", nullable=False)
+    error_type: Mapped[str] = mapped_column(String(120), default="", nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    traceback_excerpt: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    execution_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("agent_executions.id", ondelete="SET NULL"), nullable=True
+    )
+    resolved: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+
+class DailyActivityLog(Base, TimestampMixin):
+    """Persisted daily rollup computed strictly from real recorded database events."""
+
+    __tablename__ = "daily_activity_logs"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("day"))
+    report_date: Mapped[date] = mapped_column(Date, unique=True, nullable=False, index=True)
+    internships_discovered: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    relevant_opportunities: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    companies_researched: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    recruiters_identified: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    email_drafts_created: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    linkedin_messages_prepared: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    applications_submitted: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    errors_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    pending_approvals: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    agent_executions_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    report_markdown: Mapped[str] = mapped_column(Text, default="", nullable=False)
+
+
+class WeeklyReport(Base, TimestampMixin):
+    """Persisted weekly summary report generated from real activity records."""
+
+    __tablename__ = "weekly_reports"
+    __table_args__ = (UniqueConstraint("week_start", "week_end", name="uq_weekly_range"),)
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("wk"))
+    week_start: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    week_end: Mapped[date] = mapped_column(Date, nullable=False)
+    metrics: Mapped[dict[str, int]] = mapped_column(JSON, default=dict, nullable=False)
+    highlights: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    report_markdown: Mapped[str] = mapped_column(Text, default="", nullable=False)
+
+
+class MonthlyReport(Base, TimestampMixin):
+    """Persisted monthly Career Market Intelligence & activity report."""
+
+    __tablename__ = "monthly_reports"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("mo"))
+    report_month: Mapped[str] = mapped_column(String(7), unique=True, nullable=False, index=True)
+    metrics: Mapped[dict[str, int]] = mapped_column(JSON, default=dict, nullable=False)
+    verified_findings: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    predictions: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    report_markdown: Mapped[str] = mapped_column(Text, default="", nullable=False)
+
+
+class ApprovalRequest(Base, TimestampMixin):
+    """Explicit human-in-the-loop approval queue for external or sensitive actions."""
+
+    __tablename__ = "approval_requests"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("apr"))
+    action_type: Mapped[str] = mapped_column(String(60), nullable=False, index=True)
+    agent_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    title: Mapped[str] = mapped_column(String(250), nullable=False)
+    summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    payload_preview: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    target_table: Mapped[str] = mapped_column(String(80), default="", nullable=False)
+    target_id: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+    status: Mapped[str] = mapped_column(String(30), default="pending", nullable=False, index=True)
+    decision_note: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class SystemState(Base, TimestampMixin):
+    """Key-value store for persistent operational flags (pause/stop, last run, version)."""
+
+    __tablename__ = "system_state"
+
+    key: Mapped[str] = mapped_column(String(100), primary_key=True)
+    value: Mapped[str] = mapped_column(Text, default="", nullable=False)

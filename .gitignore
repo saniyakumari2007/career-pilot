@@ -1,0 +1,37 @@
+# Environments & Secrets
+.venv/
+venv/
+env/
+.env
+.env.local
+.secrets/
+credentials*.json
+token*.json
+*.pem
+*.key
+
+# Runtime Data & Logs
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/uploads/
+data/resumes/
+logs/
+*.log
+
+# Python / Tooling
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
