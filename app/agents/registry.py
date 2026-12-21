@@ -30,6 +30,7 @@ AGENT_REGISTRY: tuple[AgentDefinition, ...] = (
         name="Internship Discovery Agent",
         milestone="M2",
         responsibility="Discovers verified internships, checks eligibility, extracts JDs, and scores fit.",
+        status="Active (M2)",
     ),
     AgentDefinition(
         key="company_intelligence",

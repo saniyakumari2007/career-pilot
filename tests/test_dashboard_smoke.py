@@ -16,3 +16,19 @@ def test_dashboard_overview_renders_cleanly() -> None:
     at = AppTest.from_file(str(PROJECT_ROOT / "app" / "dashboard" / "main.py"), default_timeout=15)
     at.run()
     assert not at.exception, f"Dashboard raised exception: {at.exception}"
+
+
+def test_opportunities_page_renders_cleanly() -> None:
+    if str(PROJECT_ROOT) not in sys.path:
+        sys.path.insert(0, str(PROJECT_ROOT))
+
+    def _run_page() -> None:
+        from app.dashboard.pages.opportunities import render
+        from app.database.session import init_db
+
+        init_db()
+        render()
+
+    at = AppTest.from_function(_run_page, default_timeout=15)
+    at.run()
+    assert not at.exception, f"Opportunities page raised exception: {at.exception}"

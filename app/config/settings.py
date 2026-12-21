@@ -62,6 +62,14 @@ class Settings(BaseSettings):
     tavily_api_key: str | None = None
     serper_api_key: str | None = None
 
+    # Discovery Engine tuning (Milestone 2)
+    discovery_mock_mode: bool = False
+    discovery_min_request_interval_sec: float = 0.5
+    discovery_max_retries: int = 3
+    discovery_timeout_sec: float = 20.0
+    discovery_stale_days: int = 14
+    discovery_expiring_soon_days: int = 7
+
     # Gmail OAuth 2.0 (Milestone 4+)
     gmail_credentials_file: str = ".secrets/gmail_credentials.json"
     gmail_token_file: str = ".secrets/gmail_token.json"

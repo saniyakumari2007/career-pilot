@@ -54,7 +54,7 @@ def main() -> None:
     with st.sidebar:
         st.markdown('<div class="cp-sidebar-brand">CAREER PILOT</div>', unsafe_allow_html=True)
         st.markdown(
-            '<div class="cp-sidebar-meta">Autonomous Career System · Milestone 1</div>',
+            '<div class="cp-sidebar-meta">Autonomous Career System · Milestone 2</div>',
             unsafe_allow_html=True,
         )
         pill_class = "cp-badge-paused" if paused else "cp-badge-active"

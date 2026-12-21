@@ -4,7 +4,7 @@
 
 CAREER PILOT is a persistent, multi-agent personal career assistant built around a human-in-the-loop safety model. It is designed to help manage internship discovery, company research, networking preparation, application tracking, resume analysis, skill gap intelligence, and interview preparation.
 
-> **Current Stage:** Milestone 1 Complete (Foundation, Database, Activity Logger, Reporting, Streamlit Dashboard & Tests)
+> **Current Stage:** Milestone 2 Complete (Internship Discovery Engine, Eligibility, Scoring, Freshness, Deduplication, Dashboard & CLI Integration)
 
 ## Target User Profile (Editable via Dashboard)
 - **Degree / University:** B.Tech Computer Science Engineering, VIT-AP University
@@ -33,9 +33,24 @@ python main.py status
 # 5. Generate & persist today's daily activity report
 python main.py report
 
-# 6. Launch the Streamlit dashboard
+# 6. Run internship discovery (mock mode requires no API keys)
+python main.py discover --mock
+
+# 7. Run live discovery (requires TAVILY_API_KEY and NVIDIA_API_KEY in .env)
+python main.py discover --query "Generative AI internship Noida May June 2027" --max-results 5
+
+# 8. Launch the Streamlit dashboard
 python main.py dashboard
 ```
+
+## Milestone 2 API Configuration (`.env`)
+```env
+TAVILY_API_KEY=tvly-...
+NVIDIA_API_KEY=nvapi-...
+NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1
+NVIDIA_MODEL=meta/llama-3.3-70b-instruct
+```
+Live discovery fails explicitly without fabricating data when keys are missing. Use `--mock` (or Mock Mode in the dashboard) for clearly labeled offline test fixtures on `example.test` domains.
 
 ## Running Tests
 

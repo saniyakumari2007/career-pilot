@@ -57,6 +57,38 @@ def cmd_report() -> int:
     return 0
 
 
+def cmd_discover(*, mock: bool = False, query: str | None = None, max_results: int = 5) -> int:
+    from app.services.discovery.pipeline import InternshipDiscoveryEngine
+
+    settings = get_settings()
+    init_db(settings)
+    engine = InternshipDiscoveryEngine(settings=settings)
+    queries = [query] if query else None
+    mode = "mock" if mock else "live"
+    with session_scope() as session:
+        result = engine.run(
+            session,
+            queries=queries,
+            mode=mode,
+            max_results_per_query=max_results,
+        )
+    print(f"CAREER PILOT — DISCOVERY RUN ({result.mode.upper()} MODE)")
+    print(f"Paused: {result.paused}")
+    print(f"Queries executed: {len(result.queries_executed)}")
+    print(f"Search results received: {result.search_results_received}")
+    print(f"Official career pages identified: {result.career_pages_identified}")
+    print(f"Opportunities extracted: {result.opportunities_extracted}")
+    print(f"Opportunities saved: {result.opportunities_saved}")
+    print(f"Duplicates skipped: {result.duplicates_skipped}")
+    print(f"Expired flagged: {result.expired_flagged}")
+    if result.errors:
+        print("Errors:")
+        for err in result.errors:
+            print(f"  - {err}")
+        return 1 if result.opportunities_saved == 0 else 0
+    return 0
+
+
 def cmd_dashboard(port: int | None = None) -> int:
     init_db(get_settings())
     dashboard_script = PROJECT_ROOT / "app" / "dashboard" / "main.py"
@@ -78,6 +110,14 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("init-db", help="Initialize database schema and seed default profile")
     sub.add_parser("status", help="Show live database & safety status summary")
     sub.add_parser("report", help="Generate and persist today's daily activity report")
+    disc = sub.add_parser("discover", help="Run the Milestone 2 internship discovery engine")
+    disc.add_argument(
+        "--mock",
+        action="store_true",
+        help="Run with clearly labeled offline mock fixtures (no paid APIs)",
+    )
+    disc.add_argument("--query", type=str, default=None, help="Optional single custom search query")
+    disc.add_argument("--max-results", type=int, default=5, help="Max results per query (1-10)")
     dash = sub.add_parser("dashboard", help="Launch the Streamlit dashboard")
     dash.add_argument("--port", type=int, default=None, help="Optional port for Streamlit")
     return parser
@@ -92,6 +132,12 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_status()
     if args.command == "report":
         return cmd_report()
+    if args.command == "discover":
+        return cmd_discover(
+            mock=args.mock,
+            query=args.query,
+            max_results=args.max_results,
+        )
     return cmd_dashboard(port=getattr(args, "port", None))
 
 
