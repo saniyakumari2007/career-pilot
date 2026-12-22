@@ -93,3 +93,19 @@
 - Full Pytest suite: **59 passed, 0 failed, 0 skipped** (47 existing + 12 new M3 Phase 3 tests).
 - Verified `main.py status` and `PRAGMA integrity_check` (`ok`) on `data/career_pilot.db`.
 - Note: Live Tavily and NVIDIA API calls have **not** been tested against real credentials yet (`.env` absent).
+
+## 2026-12-22 — Milestone 3, Phase 4: Company Priority Scoring & Verification
+
+### Completed
+- Implemented deterministic `app/services/company_scoring/` package (zero LLM calls, zero schema migrations):
+  - `schemas.py` — `FactorEvaluation` (`verified_evidence`, `partial_evidence`, `missing`, `confirmed_mismatch`), `ConfidenceAssessment` (`high`, `medium`, `low`, `insufficient_evidence`), `LinkedOpportunityFitSummary` (kept strictly separate from company priority), `CompanyScoreResult`, and `ScoringRunResult`.
+  - `factor_evaluators.py` — 7 organization-level evaluators (`technical_relevance` 30%, `internship_track_record` 15%, `academic_alignment` 15%, `location_suitability` 15%, `compensation_and_paid_potential` 10%, `career_growth_potential` 10%, `source_and_research_recency` 5%) with marketing-buzzword guard and verification damping.
+  - `confidence.py` — Independent confidence assessment based on verification status, evidence coverage, source credibility, domain conflicts, and research freshness.
+  - `scoring_engine.py` — Weighted normalization over observed factors (`coverage_factor = 0.5 + 0.5 * W_obs / 100`), separate M2 `LinkedOpportunityFitSummary`, deterministic `compute_dependency_fingerprint()`, and human-readable explanations + recommendations.
+  - `pipeline.py` — `CompanyScoringPipeline` integrating `is_system_paused`, `profile_repo`, `company_repo.update_company_score()`, `ActivityLogger`, and dependency-fingerprint skip logic.
+- Updated `company_repo.update_company_score()` to accept JSON-safe `dict[str, Any]` breakdown payloads (preserving backward compatibility).
+- Added 11 unit, evidence, and pipeline tests in `tests/test_company_scoring_unit.py` and `tests/test_company_scoring_pipeline.py`.
+
+### Verification Results
+- Full Pytest suite: **70 passed, 0 failed, 0 skipped** (59 existing + 11 new M3 Phase 4 tests).
+- Verified `main.py status` and `PRAGMA integrity_check` (`ok`) on `data/career_pilot.db`.

@@ -358,7 +358,7 @@ def update_company_score(
     company_id: str,
     *,
     priority_score: float,
-    score_breakdown: dict[str, float] | None = None,
+    score_breakdown: dict[str, Any] | None = None,
     score_explanation: str = "",
     updated_at: datetime | None = None,
 ) -> Company | None:
@@ -369,9 +369,7 @@ def update_company_score(
         return None
     company.company_priority_score = validated
     if score_breakdown is not None:
-        company.company_score_breakdown = {
-            str(k): float(v) for k, v in score_breakdown.items()
-        }
+        company.company_score_breakdown = {str(k): v for k, v in score_breakdown.items()}
     company.company_score_explanation = score_explanation
     company.company_score_updated_at = _ensure_utc(updated_at) or utc_now()
     session.flush()
