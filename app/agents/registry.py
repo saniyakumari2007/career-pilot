@@ -37,6 +37,7 @@ AGENT_REGISTRY: tuple[AgentDefinition, ...] = (
         name="Company Intelligence Agent",
         milestone="M3",
         responsibility="Researches products, AI/ML work, hiring pages, and caches company intelligence.",
+        status="Active (M3)",
     ),
     AgentDefinition(
         key="recruiter_research",

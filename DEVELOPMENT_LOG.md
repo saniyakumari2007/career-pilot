@@ -75,3 +75,21 @@
 - CLI & Live DB check: `python main.py init-db` (run twice for idempotency) upgraded `data/career_pilot.db` to **18 tables** (`companies`: 31 columns, `recruiters`: 20 columns, `PRAGMA integrity_check`: `ok`), preserving all existing rows (`user_profiles`: 1, `system_state`: 3).
 - M2 regression check: `python main.py discover --mock` succeeded on isolated temp DB (5 saved, 1 duplicate skipped, 1 expired flagged).
 - Note: Live Company Intelligence & Recruiter Research agents are intentionally deferred to M3 Phases 3–7.
+
+## 2026-12-22 — Milestone 3, Phase 3: Company Intelligence Agent
+
+### Completed
+- Implemented `app/services/company_intelligence/`:
+  - `schemas.py` — Pydantic v2 models (`SourceVerificationResult`, `ExtractedCompanyInfo`, `CompanyResearchRunResult`).
+  - `company_classifier.py` — Evidence-based `classify_organization()` supporting all 9 `ORGANIZATION_CATEGORIES`; defaults to `unknown` when evidence is insufficient.
+  - `source_verifier.py` — `verify_company_sources()` reusing M2 `classify_career_source`, `extract_domain`, `is_restricted_domain`, and `is_safe_http_url`; detects conflicting domains and never auto-verifies institutional domains without careers-page & source confirmation.
+  - `company_extractor.py` — `NvidiaCompanyExtractor` reusing M2 `RateLimiter`, `retry_with_backoff`, and `redact_secrets` with strict anti-fabrication prompt, URL provenance guard, conservative internship availability, and `heuristic_extract_company()` fallback on malformed JSON.
+  - `mock_provider.py` — Clearly labeled `[MOCK TEST DATA]` fixtures on `example.test` domains.
+  - `pipeline.py` — `CompanyIntelligenceEngine` coordinating `is_system_paused`, `last_researched_at` freshness caching, live/mock separation, data-preserving merges on refresh, `link_opportunity_to_company()`, `CompanyResearchHistory`, and `ActivityLogger`.
+- Marked `company_intelligence` as `Active (M3)` in `app/agents/registry.py`.
+- Added 12 unit & pipeline tests in `tests/test_company_intelligence_unit.py` and `tests/test_company_intelligence_pipeline.py`.
+
+### Verification Results
+- Full Pytest suite: **59 passed, 0 failed, 0 skipped** (47 existing + 12 new M3 Phase 3 tests).
+- Verified `main.py status` and `PRAGMA integrity_check` (`ok`) on `data/career_pilot.db`.
+- Note: Live Tavily and NVIDIA API calls have **not** been tested against real credentials yet (`.env` absent).
