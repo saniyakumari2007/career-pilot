@@ -343,3 +343,55 @@ def test_relationship_pipeline_pause_and_rollback(temp_db_url: str) -> None:
 
     with session_scope(temp_db_url) as session:
         assert session.query(RecruiterOpportunityLink).count() == 0
+
+
+def test_deleted_company_cascades_or_cleans_links_and_preserves_confirmed_links(
+    temp_db_url: str,
+) -> None:
+    from app.database.repositories.relationship_repo import cleanup_orphaned_company_links
+
+    with session_scope(temp_db_url) as session:
+        c = create_company(session, name="Del Co", website_url="https://delco.in", domain="delco.in")
+        r = create_recruiter(session, name="Rec", role="Technical Recruiter", company_name="Del Co", company_id=c.id)
+        opp = Opportunity(
+            dedup_key=compute_dedup_key("Del Co", "AI Intern", "https://delco.in/1"),
+            company_id=c.id,
+            company_name="Del Co",
+            position="AI Intern",
+        )
+        session.add(opp)
+        session.flush()
+
+        # Confirmed link is NOT overwritten by weaker unconfirmed update
+        lnk, created = upsert_relationship_link(
+            session,
+            recruiter_id=r.id,
+            opportunity_id=opp.id,
+            company_id=c.id,
+            relationship_type="explicit_role_contact",
+            confidence_level="high",
+            match_score=96.0,
+            verification_status="verified",
+            is_confirmed=True,
+        )
+        assert created is True
+        lnk2, created2 = upsert_relationship_link(
+            session,
+            recruiter_id=r.id,
+            opportunity_id=opp.id,
+            company_id=c.id,
+            relationship_type="general_company_contact",
+            confidence_level="low",
+            match_score=40.0,
+            verification_status="needs_verification",
+            is_confirmed=False,
+        )
+        assert created2 is False
+        assert lnk2.is_confirmed is True
+        assert lnk2.match_score == 96.0
+
+        # Deleting the company must not leave orphaned/misleading relationship records
+        session.delete(c)
+        session.flush()
+        cleanup_orphaned_company_links(session)
+        assert session.query(RecruiterOpportunityLink).count() == 0

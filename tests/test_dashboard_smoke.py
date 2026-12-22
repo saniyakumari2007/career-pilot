@@ -32,3 +32,83 @@ def test_opportunities_page_renders_cleanly() -> None:
     at = AppTest.from_function(_run_page, default_timeout=15)
     at.run()
     assert not at.exception, f"Opportunities page raised exception: {at.exception}"
+
+
+def test_companies_and_recruiters_pages_render_empty_and_populated(
+    tmp_path: Path, monkeypatch
+) -> None:
+    if str(PROJECT_ROOT) not in sys.path:
+        sys.path.insert(0, str(PROJECT_ROOT))
+
+    db_file = tmp_path / "dash_m3.db"
+    db_url = f"sqlite:///{db_file.as_posix()}"
+    monkeypatch.setenv("DATABASE_URL", db_url)
+
+    from app.config.settings import get_settings
+    from app.database.models import Opportunity
+    from app.database.session import dispose_engines, init_db, session_scope
+    from app.services.company_intelligence.pipeline import CompanyIntelligenceEngine
+    from app.services.company_scoring.pipeline import CompanyScoringPipeline
+    from app.services.recruiter_research.pipeline import RecruiterResearchEngine
+    from app.services.relationship_mapping.pipeline import RelationshipMappingEngine
+    from app.utils.security import compute_dedup_key
+
+    get_settings.cache_clear()
+    init_db(database_url=db_url)
+
+    def _render_companies() -> None:
+        from app.config.settings import get_settings
+        from app.dashboard.pages.companies import render
+        from app.database.session import init_db
+
+        get_settings.cache_clear()
+        init_db()
+        render()
+
+    def _render_recruiters() -> None:
+        from app.config.settings import get_settings
+        from app.dashboard.pages.recruiters import render
+        from app.database.session import init_db
+
+        get_settings.cache_clear()
+        init_db()
+        render()
+
+    try:
+        # Empty state renders cleanly
+        at_c_empty = AppTest.from_function(_render_companies, default_timeout=15)
+        at_c_empty.run()
+        assert not at_c_empty.exception, f"Companies page (empty) raised: {at_c_empty.exception}"
+
+        at_r_empty = AppTest.from_function(_render_recruiters, default_timeout=15)
+        at_r_empty.run()
+        assert not at_r_empty.exception, f"Recruiters page (empty) raised: {at_r_empty.exception}"
+
+        # Seed realistic mock records and verify populated rendering
+        with session_scope(db_url) as session:
+            c_res = CompanyIntelligenceEngine().research_companies(session, mode="mock")
+            CompanyScoringPipeline().score_companies(session, c_res.company_ids)
+            session.add(
+                Opportunity(
+                    dedup_key=compute_dedup_key("Noida GenAI Labs (MOCK)", "GenAI Intern", "https://noida-genai.example.test/1"),
+                    company_id=c_res.company_ids[1],
+                    company_name="Noida GenAI Labs (MOCK)",
+                    position="GenAI Intern",
+                    required_skills=["Python", "RAG", "Generative AI"],
+                    relevance_score=90.0,
+                )
+            )
+            session.flush()
+            RecruiterResearchEngine().research_for_companies(session, c_res.company_ids, mode="mock")
+            RelationshipMappingEngine().run_mapping(session, c_res.company_ids)
+
+        at_c_pop = AppTest.from_function(_render_companies, default_timeout=15)
+        at_c_pop.run()
+        assert not at_c_pop.exception, f"Companies page (populated) raised: {at_c_pop.exception}"
+
+        at_r_pop = AppTest.from_function(_render_recruiters, default_timeout=15)
+        at_r_pop.run()
+        assert not at_r_pop.exception, f"Recruiters page (populated) raised: {at_r_pop.exception}"
+    finally:
+        dispose_engines()
+        get_settings.cache_clear()

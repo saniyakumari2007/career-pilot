@@ -4,7 +4,7 @@
 
 CAREER PILOT is a persistent, multi-agent personal career assistant built around a human-in-the-loop safety model. It is designed to help manage internship discovery, company research, networking preparation, application tracking, resume analysis, skill gap intelligence, and interview preparation.
 
-> **Current Stage:** Milestone 2 Complete (Internship Discovery Engine, Eligibility, Scoring, Freshness, Deduplication, Dashboard & CLI Integration)
+> **Current Stage:** Milestone 3 Complete (Company Intelligence, Priority Scoring, Recruiter Research, Relationship Mapping & Streamlit Dashboard Integration)
 
 ## Target User Profile (Editable via Dashboard)
 - **Degree / University:** B.Tech Computer Science Engineering, VIT-AP University

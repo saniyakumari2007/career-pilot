@@ -156,3 +156,24 @@
 ### Verification Results
 - Full Pytest suite: **85 passed, 0 failed, 0 skipped** (80 existing + 5 new M3 Phase 6 tests).
 - Verified `main.py init-db` (run twice) upgraded `data/career_pilot.db` to **19 tables** (`PRAGMA integrity_check` → `ok`) and `main.py status` succeeded.
+
+## 2026-12-22 — Milestone 3, Phase 7: Streamlit Dashboard Integration & Relationship Hardening
+
+### Completed
+- Upgraded `app/dashboard/pages/companies.py`:
+  - KPI strip (`Companies Researched`, `Verified`, `Confirmed Internships`, `High Priority >=70`).
+  - Live/Mock `CompanyIntelligenceEngine` + `CompanyScoringPipeline` runner with `Force refresh` and `Recalculate All Scores`.
+  - Search, category/verification/internship/location/min-score filters, sorting, pagination, factor score breakdown, confidence & coverage display, single-company `Refresh Research` / `Rescore`, linked internship opportunities, and `CompanyResearchHistory` table.
+- Upgraded `app/dashboard/pages/recruiters.py`:
+  - KPI strip (`Recruiters Researched`, `Verified Contacts`, `Confirmed Links`, `Potential Links`).
+  - Live/Mock `RecruiterResearchEngine` + `RelationshipMappingEngine` runner with company multi-select and compliance notice.
+  - Search, company/verification/contact-status/min-relevance filters, sorting, pagination, optional company-based grouping, public profile & source evidence links, contact status updates, and mapped opportunities clearly distinguishing `Confirmed Contact` vs `Potential Match`.
+- Hardened relationship integrity:
+  - Set `RecruiterOpportunityLink.company_id` to `ondelete="CASCADE"` in `app/database/models.py`, added `cleanup_orphaned_company_links()`, and protected confirmed links from unconfirmed overwrites in `app/database/repositories/relationship_repo.py`.
+- Updated `app/dashboard/main.py` sidebar label to `Milestone 3`.
+- Added dashboard & integrity tests in `tests/test_dashboard_smoke.py` and `tests/test_relationship_mapping.py`.
+
+### Verification Results
+- Full Pytest suite: **87 passed, 0 failed, 0 skipped** (9.28s).
+- CLI `main.py status` & `main.py report`: succeeded; `PRAGMA integrity_check`: `ok`.
+- Live Streamlit `/_stcore/health` on `127.0.0.1:8511`: **HTTP 200 `ok`**.

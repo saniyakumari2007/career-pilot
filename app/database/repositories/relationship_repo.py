@@ -117,6 +117,7 @@ def upsert_relationship_link(
     evidence_summary: str = "",
     source_urls: list[str] | None = None,
     is_confirmed: bool = False,
+    force_overwrite: bool = False,
 ) -> tuple[RecruiterOpportunityLink, bool]:
     """Create or update a recruiter-opportunity link atomically.
 
@@ -154,6 +155,10 @@ def upsert_relationship_link(
         session.flush()
         return link, True
 
+    # Preserve existing confirmed/verified associations unless new evidence confirms or forced
+    if not force_overwrite and existing.is_confirmed and not is_confirmed:
+        return existing, False
+
     existing.company_id = company_id
     existing.relationship_type = relationship_type
     existing.confidence_level = confidence_level
@@ -164,6 +169,20 @@ def upsert_relationship_link(
     existing.is_confirmed = bool(is_confirmed)
     session.flush()
     return existing, False
+
+
+def cleanup_orphaned_company_links(session: Session) -> int:
+    """Remove relationship links whose company was deleted (`company_id IS NULL`)."""
+    orphans = list(
+        session.scalars(
+            select(RecruiterOpportunityLink).where(RecruiterOpportunityLink.company_id.is_(None))
+        ).all()
+    )
+    for row in orphans:
+        session.delete(row)
+    if orphans:
+        session.flush()
+    return len(orphans)
 
 
 def list_links_for_opportunity(

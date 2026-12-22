@@ -307,7 +307,7 @@ class RecruiterOpportunityLink(Base, TimestampMixin):
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("rol"))
     dedup_key: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
     company_id: Mapped[str | None] = mapped_column(
-        String(64), ForeignKey("companies.id", ondelete="SET NULL"), nullable=True, index=True
+        String(64), ForeignKey("companies.id", ondelete="CASCADE"), nullable=True, index=True
     )
     recruiter_id: Mapped[str] = mapped_column(
         String(64), ForeignKey("recruiters.id", ondelete="CASCADE"), nullable=False, index=True
