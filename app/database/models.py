@@ -12,6 +12,7 @@ from typing import Any
 from sqlalchemy import (
     JSON,
     Boolean,
+    CheckConstraint,
     Date,
     DateTime,
     Float,
@@ -87,6 +88,20 @@ RECRUITER_CONTACT_STATUSES: tuple[str, ...] = (
     "Contacted",
     "Replied",
     "Archived",
+)
+
+RELATIONSHIP_TYPES: tuple[str, ...] = (
+    "explicit_role_contact",
+    "department_or_domain_match",
+    "university_hiring_match",
+    "general_company_contact",
+    "needs_verification",
+)
+
+RELATIONSHIP_CONFIDENCE_LEVELS: tuple[str, ...] = (
+    "high",
+    "medium",
+    "low",
 )
 
 
@@ -278,6 +293,41 @@ class Recruiter(Base, TimestampMixin):
         DateTime(timezone=True), nullable=True
     )
     research_notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+
+
+class RecruiterOpportunityLink(Base, TimestampMixin):
+    """Many-to-many relationship mapping recruiters/contacts to specific opportunities."""
+
+    __tablename__ = "recruiter_opportunity_links"
+    __table_args__ = (
+        UniqueConstraint("recruiter_id", "opportunity_id", name="uq_recruiter_opportunity_pair"),
+        CheckConstraint("match_score >= 0.0 AND match_score <= 100.0", name="ck_rol_match_score_range"),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("rol"))
+    dedup_key: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    company_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("companies.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    recruiter_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("recruiters.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    opportunity_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("opportunities.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    relationship_type: Mapped[str] = mapped_column(
+        String(40), default="needs_verification", nullable=False, index=True
+    )
+    confidence_level: Mapped[str] = mapped_column(
+        String(30), default="low", nullable=False, index=True
+    )
+    match_score: Mapped[float] = mapped_column(Float, default=0.0, nullable=False, index=True)
+    verification_status: Mapped[str] = mapped_column(
+        String(40), default="needs_verification", nullable=False
+    )
+    evidence_summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    source_urls: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    is_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
 
 class NetworkingHistory(Base, TimestampMixin):

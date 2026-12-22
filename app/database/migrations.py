@@ -11,7 +11,7 @@ from pathlib import Path
 
 from sqlalchemy import Engine, inspect, text
 
-from app.database.models import CompanyResearchHistory
+from app.database.models import CompanyResearchHistory, RecruiterOpportunityLink
 
 # (column_name, sql_definition_with_default, create_index)
 _M3_COMPANY_COLUMNS: tuple[tuple[str, str, bool], ...] = (
@@ -100,6 +100,16 @@ def ensure_m3_columns(engine: Engine) -> dict[str, object]:
         "added_columns": added_columns,
         "company_research_history_created": history_created,
     }
+
+
+def ensure_m3_phase6_tables(engine: Engine) -> dict[str, bool]:
+    """Idempotently create Phase 6 relationship tables if missing."""
+    inspector = inspect(engine)
+    created = False
+    if not inspector.has_table(RecruiterOpportunityLink.__tablename__):
+        RecruiterOpportunityLink.__table__.create(bind=engine, checkfirst=True)
+        created = True
+    return {"recruiter_opportunity_links_created": created}
 
 
 def backup_sqlite_database(source_path: Path, backup_path: Path) -> Path:

@@ -139,3 +139,20 @@
 - Full Pytest suite: **80 passed, 0 failed, 0 skipped** (71 existing + 9 new M3 Phase 5 tests).
 - Verified `main.py status` and `PRAGMA integrity_check` (`ok`) on `data/career_pilot.db`.
 - Note: Live Tavily and NVIDIA API calls remain unverified against real credentials (`.env` absent).
+
+## 2026-12-22 — Milestone 3, Phase 6: Recruiter-Company Relationships & Opportunity Mapping
+
+### Completed
+- Added `RecruiterOpportunityLink` (`recruiter_opportunity_links`, 19th table) in `app/database/models.py` with:
+  - Unique `(recruiter_id, opportunity_id)` pair constraint + `dedup_key`, `CheckConstraint` (`0 <= match_score <= 100`), `ON DELETE CASCADE` for `recruiter_id`/`opportunity_id`, and `ON DELETE SET NULL` for `company_id`.
+  - Controlled `RELATIONSHIP_TYPES` (`explicit_role_contact`, `department_or_domain_match`, `university_hiring_match`, `general_company_contact`, `needs_verification`) and `RELATIONSHIP_CONFIDENCE_LEVELS` (`high`, `medium`, `low`).
+- Added idempotent `ensure_m3_phase6_tables(engine)` in `app/database/migrations.py`, wired into `init_db()` in `app/database/session.py`.
+- Implemented `app/database/repositories/relationship_repo.py` (`upsert_relationship_link`, `get_link_by_pair`, `list_links_for_opportunity`, `list_links_for_recruiter`, `list_links_for_company`) with cross-company rejection.
+- Implemented `app/services/relationship_mapping/` (`schemas.py`, `matcher.py`, `pipeline.py`, `__init__.py`):
+  - Exact normalized-domain and exact normalized-company-name backfill (`backfill_opportunity_company_links`) rejecting ambiguous or partial-substring matches.
+  - Deterministic recruiter-opportunity matching excluding non-hiring roles, outdated bios, and unrelated technical specializations, while preserving per-opportunity scores and provenance.
+- Added 5 comprehensive test suites in `tests/test_relationship_mapping.py`.
+
+### Verification Results
+- Full Pytest suite: **85 passed, 0 failed, 0 skipped** (80 existing + 5 new M3 Phase 6 tests).
+- Verified `main.py init-db` (run twice) upgraded `data/career_pilot.db` to **19 tables** (`PRAGMA integrity_check` → `ok`) and `main.py status` succeeded.
