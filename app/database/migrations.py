@@ -1,0 +1,115 @@
+"""Safe, additive, idempotent database schema migrations for Milestone 3+.
+
+Works on both SQLite (local) and PostgreSQL-compatible engines without dropping
+tables, renaming columns, or overwriting existing M1/M2 records.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+
+from sqlalchemy import Engine, inspect, text
+
+from app.database.models import CompanyResearchHistory
+
+# (column_name, sql_definition_with_default, create_index)
+_M3_COMPANY_COLUMNS: tuple[tuple[str, str, bool], ...] = (
+    ("organization_category", "VARCHAR(40) NOT NULL DEFAULT 'unknown'", True),
+    ("locations", "JSON NOT NULL DEFAULT '[]'", False),
+    ("headquarters_location", "VARCHAR(200) NOT NULL DEFAULT ''", False),
+    ("research_activities", "TEXT NOT NULL DEFAULT ''", False),
+    ("technical_domains", "JSON NOT NULL DEFAULT '[]'", False),
+    ("internship_availability", "VARCHAR(40) NOT NULL DEFAULT 'unknown'", True),
+    ("internship_information", "TEXT NOT NULL DEFAULT ''", False),
+    ("internship_last_checked_at", "DATETIME", False),
+    ("company_priority_score", "FLOAT NOT NULL DEFAULT 0.0", True),
+    ("company_score_breakdown", "JSON NOT NULL DEFAULT '{}'", False),
+    ("company_score_explanation", "TEXT NOT NULL DEFAULT ''", False),
+    ("company_score_updated_at", "DATETIME", False),
+    ("research_status", "VARCHAR(40) NOT NULL DEFAULT 'pending'", True),
+    ("research_last_error", "TEXT NOT NULL DEFAULT ''", False),
+    ("research_version", "INTEGER NOT NULL DEFAULT 1", False),
+)
+
+_M3_RECRUITER_COLUMNS: tuple[tuple[str, str, bool], ...] = (
+    ("source_url", "VARCHAR(700) NOT NULL DEFAULT ''", False),
+    ("verification_status", "VARCHAR(40) NOT NULL DEFAULT 'needs_verification'", True),
+    ("relevance_score", "FLOAT NOT NULL DEFAULT 0.0", True),
+    ("last_researched_at", "DATETIME", False),
+    ("research_notes", "TEXT NOT NULL DEFAULT ''", False),
+)
+
+
+def _add_missing_columns(
+    engine: Engine,
+    table_name: str,
+    columns: tuple[tuple[str, str, bool], ...],
+) -> list[str]:
+    """Inspect `table_name` and add any missing columns + indexes inside one transaction."""
+    inspector = inspect(engine)
+    if not inspector.has_table(table_name):
+        return []
+
+    existing_cols = {col["name"] for col in inspector.get_columns(table_name)}
+    existing_indexes = {idx["name"] for idx in inspector.get_indexes(table_name)}
+    added: list[str] = []
+
+    with engine.begin() as conn:
+        use_savepoint = engine.dialect.name == "sqlite"
+        if use_savepoint:
+            conn.exec_driver_sql("SAVEPOINT m3_col_migration")
+        try:
+            for col_name, col_def, needs_index in columns:
+                if col_name not in existing_cols:
+                    conn.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_def}"))
+                    added.append(f"{table_name}.{col_name}")
+                if needs_index:
+                    idx_name = f"ix_{table_name}_{col_name}"
+                    if idx_name not in existing_indexes:
+                        conn.execute(
+                            text(f"CREATE INDEX IF NOT EXISTS {idx_name} ON {table_name} ({col_name})")
+                        )
+                        existing_indexes.add(idx_name)
+        except Exception:
+            if use_savepoint:
+                conn.exec_driver_sql("ROLLBACK TO SAVEPOINT m3_col_migration")
+                conn.exec_driver_sql("RELEASE SAVEPOINT m3_col_migration")
+            raise
+        if use_savepoint:
+            conn.exec_driver_sql("RELEASE SAVEPOINT m3_col_migration")
+    return added
+
+
+def ensure_m3_columns(engine: Engine) -> dict[str, object]:
+    """Idempotently apply Milestone 3 additive columns, indexes, and research-history table.
+
+    Returns a factual summary of added columns and tables created.
+    """
+    added_columns: list[str] = []
+    added_columns.extend(_add_missing_columns(engine, "companies", _M3_COMPANY_COLUMNS))
+    added_columns.extend(_add_missing_columns(engine, "recruiters", _M3_RECRUITER_COLUMNS))
+
+    inspector = inspect(engine)
+    history_created = False
+    if not inspector.has_table(CompanyResearchHistory.__tablename__):
+        CompanyResearchHistory.__table__.create(bind=engine, checkfirst=True)
+        history_created = True
+
+    return {
+        "added_columns": added_columns,
+        "company_research_history_created": history_created,
+    }
+
+
+def backup_sqlite_database(source_path: Path, backup_path: Path) -> Path:
+    """Create a consistent online backup of a SQLite database file."""
+    backup_path.parent.mkdir(parents=True, exist_ok=True)
+    src_conn = sqlite3.connect(str(source_path))
+    dst_conn = sqlite3.connect(str(backup_path))
+    try:
+        src_conn.backup(dst_conn)
+    finally:
+        dst_conn.close()
+        src_conn.close()
+    return backup_path

@@ -52,6 +52,43 @@ ELIGIBILITY_STATUSES: tuple[str, ...] = (
     "needs_verification",
 )
 
+ORGANIZATION_CATEGORIES: tuple[str, ...] = (
+    "government",
+    "research_lab",
+    "university",
+    "startup",
+    "private_company",
+    "public_company",
+    "nonprofit",
+    "other",
+    "unknown",
+)
+
+INTERNSHIP_AVAILABILITY_STATUSES: tuple[str, ...] = (
+    "confirmed_available",
+    "no_current_opening_found",
+    "historical_openings",
+    "unknown",
+    "needs_verification",
+)
+
+RESEARCH_STATUSES: tuple[str, ...] = (
+    "pending",
+    "in_progress",
+    "completed",
+    "failed",
+    "needs_refresh",
+)
+
+RECRUITER_CONTACT_STATUSES: tuple[str, ...] = (
+    "Identified",
+    "Draft Prepared",
+    "Approved",
+    "Contacted",
+    "Replied",
+    "Archived",
+)
+
 
 class UserProfile(Base, TimestampMixin):
     """Persistent editable user profile and internship preferences."""
@@ -100,6 +137,68 @@ class Company(Base, TimestampMixin):
     )
     source_urls: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
     last_researched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    # M3 enhancements: classification, locations, research, internship availability, scoring, freshness
+    organization_category: Mapped[str] = mapped_column(
+        String(40), default="unknown", nullable=False, index=True
+    )
+    locations: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    headquarters_location: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    research_activities: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    technical_domains: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    internship_availability: Mapped[str] = mapped_column(
+        String(40), default="unknown", nullable=False, index=True
+    )
+    internship_information: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    internship_last_checked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    company_priority_score: Mapped[float] = mapped_column(
+        Float, default=0.0, nullable=False, index=True
+    )
+    company_score_breakdown: Mapped[dict[str, float]] = mapped_column(
+        JSON, default=dict, nullable=False
+    )
+    company_score_explanation: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    company_score_updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    research_status: Mapped[str] = mapped_column(
+        String(40), default="pending", nullable=False, index=True
+    )
+    research_last_error: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    research_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+
+
+class CompanyResearchHistory(Base):
+    """Auditable history of company research operations and source provenance."""
+
+    __tablename__ = "company_research_history"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("crh"))
+    company_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("companies.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    research_run_id: Mapped[str] = mapped_column(String(64), default="", nullable=False, index=True)
+    research_type: Mapped[str] = mapped_column(String(60), default="general", nullable=False)
+    research_status: Mapped[str] = mapped_column(
+        String(40), default="completed", nullable=False, index=True
+    )
+    source_urls: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    findings_summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    verification_status: Mapped[str] = mapped_column(
+        String(40), default="needs_verification", nullable=False
+    )
+    researched_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    # Named `research_metadata` in Python to avoid clashing with SQLAlchemy's `Base.metadata`.
+    research_metadata: Mapped[dict[str, Any]] = mapped_column(
+        "metadata", JSON, default=dict, nullable=False
+    )
 
 
 class Opportunity(Base, TimestampMixin):
@@ -166,6 +265,19 @@ class Recruiter(Base, TimestampMixin):
     )
     contact_status: Mapped[str] = mapped_column(String(60), default="Identified", nullable=False)
     source_note: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+
+    # M3 enhancements: distinct source URL, verification, relevance score, freshness, notes
+    source_url: Mapped[str] = mapped_column(String(700), default="", nullable=False)
+    verification_status: Mapped[str] = mapped_column(
+        String(40), default="needs_verification", nullable=False, index=True
+    )
+    relevance_score: Mapped[float] = mapped_column(
+        Float, default=0.0, nullable=False, index=True
+    )
+    last_researched_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    research_notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
 
 
 class NetworkingHistory(Base, TimestampMixin):

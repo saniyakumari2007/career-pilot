@@ -60,7 +60,7 @@ Live discovery fails explicitly without fabricating data when keys are missing. 
 
 ## Architecture Summary
 - **Configuration:** `app/config/settings.py` (Pydantic Settings, `.env` loading, secret masking) & `app/config/defaults.py`
-- **Database:** `app/database/` (SQLAlchemy 2.0, SQLite with WAL + `PRAGMA foreign_keys=ON`, clean PostgreSQL migration path via `DATABASE_URL`). Contains **17 tables** covering all 16 domain entities plus persistent `system_state`.
+- **Database:** `app/database/` (SQLAlchemy 2.0, SQLite with WAL + `PRAGMA foreign_keys=ON`, clean PostgreSQL migration path via `DATABASE_URL`). Contains **18 tables** (`company_research_history` added in M3 Phase 2) with idempotent additive migrations in `app/database/migrations.py` (`ensure_m3_columns(engine)` invoked automatically by `python main.py init-db`). Backups are stored in gitignored `data/backups/`.
 - **Logging & Reports:** `app/logging_system/` (rotating file logger with secret redaction, `ActivityLogger`, factual Daily/Weekly/Monthly reports persisted in SQLite).
 - **Dashboard:** `app/dashboard/` (13-page Streamlit multipage SaaS UI using `st.navigation`).
 - **Multi-Agent Layer:** `app/agents/` (registry for Career Manager + 10 specialized agents; LangGraph orchestration lands in Milestone 8).

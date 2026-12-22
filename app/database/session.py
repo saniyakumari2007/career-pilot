@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.config.defaults import DEFAULT_USER_PROFILE
 from app.config.settings import Settings, get_settings
 from app.database.base import Base
+from app.database.migrations import ensure_m3_columns
 from app.database.models import SystemState, UserProfile
 
 _ENGINE_CACHE: dict[str, Engine] = {}
@@ -102,6 +103,7 @@ def init_db(settings: Settings | None = None, database_url: str | None = None) -
     url = database_url or cfg.database_url
     engine = create_db_engine(url, echo=cfg.app_debug)
     Base.metadata.create_all(bind=engine)
+    ensure_m3_columns(engine)
 
     with session_scope(url) as session:
         existing_profile = session.get(UserProfile, "default")

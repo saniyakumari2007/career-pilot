@@ -51,3 +51,27 @@
 ### Verification Results
 - Full Pytest suite (`tests/test_discovery_unit.py`, `tests/test_discovery_pipeline.py`, plus all M1 tests & dashboard smoke tests): **37 passed**.
 - Note: Live Tavily and NVIDIA API endpoints have **not** been called against real credentials yet; HTTP interactions were tested via `httpx.MockTransport` and explicit `--mock` fixtures.
+
+## 2026-12-22 — Milestone 3, Phase 2: Database Foundation for Company Intelligence & Recruiter Research
+
+### Completed
+- Created verified pre-migration SQLite backup at `data/backups/career_pilot_pre_m3_20261222.db` (`PRAGMA integrity_check` → `ok`) and added `data/backups/` to `.gitignore`.
+- Extended `app/database/models.py`:
+  - Added 15 additive columns to `companies` (`organization_category`, `locations`, `headquarters_location`, `research_activities`, `technical_domains`, `internship_availability`, `internship_information`, `internship_last_checked_at`, `company_priority_score`, `company_score_breakdown`, `company_score_explanation`, `company_score_updated_at`, `research_status`, `research_last_error`, `research_version`).
+  - Added 5 additive columns to `recruiters` (`source_url`, `verification_status`, `relevance_score`, `last_researched_at`, `research_notes`).
+  - Added `company_research_history` table (`CompanyResearchHistory`, `crh_...`, FK `companies.id` `ON DELETE SET NULL`, `metadata` JSON column mapped to `research_metadata`).
+  - Added controlled validation tuples (`ORGANIZATION_CATEGORIES`, `INTERNSHIP_AVAILABILITY_STATUSES`, `RESEARCH_STATUSES`, `RECRUITER_CONTACT_STATUSES`).
+- Implemented `app/database/migrations.py` (`ensure_m3_columns(engine)` and `backup_sqlite_database()`):
+  - Inspects existing tables/columns/indexes, adds only missing columns and indexes, uses SQLite `SAVEPOINT` for atomic DDL rollback on error, and creates `company_research_history` idempotently.
+  - Wired `ensure_m3_columns(engine)` into `app/database/session.py` inside `init_db()`.
+- Implemented repositories under `app/database/repositories/`:
+  - `company_repo.py` — CRUD, domain normalization, dedup checks, search/filter/pagination, score & research status updates, safe opportunity linking.
+  - `recruiter_repo.py` — CRUD, company/opportunity lookups, dedup checks, search/filter/pagination, verification & contact status updates, FK/score/URL validation.
+  - `company_research_repo.py` — Save research history, query by company/run, recent research filtering, latest successful research, pagination.
+- Added comprehensive tests in `tests/test_m3_migrations.py` and `tests/test_m3_repositories.py`.
+
+### Verification Results
+- Full Pytest suite: **47 passed, 0 failed, 0 skipped** (37 existing M1/M2 tests + 10 new M3 Phase 2 tests).
+- CLI & Live DB check: `python main.py init-db` (run twice for idempotency) upgraded `data/career_pilot.db` to **18 tables** (`companies`: 31 columns, `recruiters`: 20 columns, `PRAGMA integrity_check`: `ok`), preserving all existing rows (`user_profiles`: 1, `system_state`: 3).
+- M2 regression check: `python main.py discover --mock` succeeded on isolated temp DB (5 saved, 1 duplicate skipped, 1 expired flagged).
+- Note: Live Company Intelligence & Recruiter Research agents are intentionally deferred to M3 Phases 3–7.
