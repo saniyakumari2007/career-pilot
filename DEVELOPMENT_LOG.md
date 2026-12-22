@@ -177,3 +177,25 @@
 - Full Pytest suite: **87 passed, 0 failed, 0 skipped** (9.28s).
 - CLI `main.py status` & `main.py report`: succeeded; `PRAGMA integrity_check`: `ok`.
 - Live Streamlit `/_stcore/health` on `127.0.0.1:8511`: **HTTP 200 `ok`**.
+
+## 2026-12-22 — Milestone 4: Gmail OAuth 2.0 & Intelligent Email Outreach System
+
+### Completed
+- Installed official `google-api-python-client 2.204.1` and `google-auth-oauthlib 1.6.0` into `.venv` and updated `requirements.txt`.
+- Extended `EmailRecord` in `app/database/models.py` with M4 tracking fields (`parent_email_id`, `follow_up_eligible`, `follow_up_due_at`, `reply_received_at`, `recipient_source`, `notes`, `is_mock`) + `EMAIL_OUTREACH_CATEGORIES` & `EMAIL_STATUSES`, plus idempotent `ensure_m4_columns(engine)` in `app/database/migrations.py` wired into `init_db()`.
+- Implemented `app/database/repositories/email_repo.py` (`create_email_record`, `list_email_records`, `update_email_record`, `mark_email_sent_with_evidence`, `list_follow_up_candidates`, `delete_email_record`) and updated `overview_repo.py` draft counting.
+- Implemented `app/services/email_outreach/`:
+  - `schemas.py` — Pydantic v2 models (`GmailConnectionStatus`, `GmailDraftData`, `GmailThreadMessage`, `GeneratedEmailDraft`, `EmailOutreachRunResult`).
+  - `gmail_oauth.py` — `GmailOAuthManager` enforcing minimum scopes (`gmail.readonly` + `gmail.compose`, rejecting `gmail.send`), token refresh, expiry/revocation handling, disconnect, and zero raw token exposure.
+  - `gmail_client.py` — `GmailClient` with `RateLimiter`, `retry_with_backoff`, draft CRUD (explicit confirmation required to delete), and read-only thread/message inspection (no `send_message` method).
+  - `email_generator.py` — Grounded `generate_template_email()` and `NvidiaEmailGenerator` supporting all 6 categories without fabricating projects, relationships, or emails.
+  - `follow_up.py` — `sync_thread_replies()` and `prepare_follow_up_draft()` (prevents duplicate follow-ups, respects interval, skips when reply arrived).
+  - `pipeline.py` — `EmailOutreachEngine` integrating pause checks, dedup, `ApprovalRequest`, optional Gmail draft sync, and `ActivityLogger`.
+- Built full `app/dashboard/pages/email_drafts.py` (`Outreach Assistant`, `Email Drafts`, `Gmail Connection`, `Follow-Up Assistant`, `Activity History`) and marked `email_outreach` as `Active (M4)` in `app/agents/registry.py`.
+- Added 11 tests in `tests/test_email_outreach_unit.py`, `tests/test_email_outreach_pipeline.py`, and `tests/test_dashboard_smoke.py`.
+
+### Verification Results
+- Full Pytest suite: **98 passed, 0 failed, 0 skipped** (15.71s).
+- CLI `init-db` (2x), `status`, `report`, and `PRAGMA integrity_check` (`ok`): `email_records` upgraded to **25 columns**.
+- Live Streamlit `/_stcore/health` on `127.0.0.1:8512`: **HTTP 200 `ok`**.
+- Note: Live Google Gmail OAuth consent & API calls have **not** been tested against a real Google Cloud OAuth client JSON yet (`.secrets/gmail_credentials.json` is absent); Gmail API interactions were verified with mocked Google API responses.

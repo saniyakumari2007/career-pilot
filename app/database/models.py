@@ -104,6 +104,28 @@ RELATIONSHIP_CONFIDENCE_LEVELS: tuple[str, ...] = (
     "low",
 )
 
+EMAIL_OUTREACH_CATEGORIES: tuple[str, ...] = (
+    "internship_inquiry",
+    "recruiter_introduction",
+    "technical_internship_interest",
+    "research_internship_inquiry",
+    "application_follow_up",
+    "recruiter_reply",
+    "enquiry",
+)
+
+EMAIL_STATUSES: tuple[str, ...] = (
+    "Draft",
+    "Draft Generated",
+    "Draft Saved",
+    "Approved",
+    "Sent",
+    "Replied",
+    "Follow-up Due",
+    "Closed",
+    "Cancelled",
+)
+
 
 class UserProfile(Base, TimestampMixin):
     """Persistent editable user profile and internship preferences."""
@@ -405,9 +427,24 @@ class EmailRecord(Base, TimestampMixin):
     recipient: Mapped[str] = mapped_column(String(255), default="", nullable=False)
     subject: Mapped[str] = mapped_column(String(300), default="", nullable=False)
     body: Mapped[str] = mapped_column(Text, default="", nullable=False)
-    status: Mapped[str] = mapped_column(String(40), default="Draft", nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(40), default="Draft Generated", nullable=False, index=True)
     approval_status: Mapped[str] = mapped_column(String(40), default="pending", nullable=False)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    # M4 enhancements: follow-up linkage, reply tracking, provenance, and notes
+    parent_email_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("email_records.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    follow_up_eligible: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    follow_up_due_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    reply_received_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    recipient_source: Mapped[str] = mapped_column(String(120), default="", nullable=False)
+    notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    is_mock: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
 
 class ResumeVersion(Base, TimestampMixin):

@@ -112,3 +112,49 @@ def test_companies_and_recruiters_pages_render_empty_and_populated(
     finally:
         dispose_engines()
         get_settings.cache_clear()
+
+
+def test_email_drafts_page_renders_empty_and_populated(
+    tmp_path: Path, monkeypatch
+) -> None:
+    if str(PROJECT_ROOT) not in sys.path:
+        sys.path.insert(0, str(PROJECT_ROOT))
+
+    db_file = tmp_path / "dash_m4.db"
+    db_url = f"sqlite:///{db_file.as_posix()}"
+    monkeypatch.setenv("DATABASE_URL", db_url)
+
+    from app.config.settings import get_settings
+    from app.database.session import dispose_engines, init_db, session_scope
+    from app.services.email_outreach.pipeline import EmailOutreachEngine
+
+    get_settings.cache_clear()
+    init_db(database_url=db_url)
+
+    def _render_email_page() -> None:
+        from app.config.settings import get_settings
+        from app.dashboard.pages.email_drafts import render
+        from app.database.session import init_db
+
+        get_settings.cache_clear()
+        init_db()
+        render()
+
+    try:
+        at_empty = AppTest.from_function(_render_email_page, default_timeout=15)
+        at_empty.run()
+        assert not at_empty.exception, f"Email page (empty) raised: {at_empty.exception}"
+
+        with session_scope(db_url) as session:
+            EmailOutreachEngine().generate_and_save_draft(
+                session,
+                email_type="internship_inquiry",
+                explicit_recipient="hr@example.test",
+            )
+
+        at_pop = AppTest.from_function(_render_email_page, default_timeout=15)
+        at_pop.run()
+        assert not at_pop.exception, f"Email page (populated) raised: {at_pop.exception}"
+    finally:
+        dispose_engines()
+        get_settings.cache_clear()

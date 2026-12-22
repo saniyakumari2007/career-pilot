@@ -13,13 +13,16 @@ python-dotenv>=1.0,<2.0
 # Database (SQLite now, PostgreSQL-ready)
 SQLAlchemy>=2.0,<3.0
 
+# Gmail API & OAuth 2.0 (Milestone 4)
+google-api-python-client>=2.150,<3.0
+google-auth-oauthlib>=1.2,<2.0
+
 # Testing
 pytest>=8.0,<10.0
 
 # -----------------------------------------------------------------------------
 # Future Milestones (install when implementing respective milestones)
 # M2+: langgraph, langchain, langchain-openai, langchain-groq, httpx, beautifulsoup4
-# M4+: google-api-python-client, google-auth-httplib2, google-auth-oauthlib
 # M6+: pypdf, pdfplumber
 # M8+: apscheduler, playwright
 # Optional: chromadb, psycopg[binary], alembic

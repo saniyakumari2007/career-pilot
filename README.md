@@ -4,7 +4,7 @@
 
 CAREER PILOT is a persistent, multi-agent personal career assistant built around a human-in-the-loop safety model. It is designed to help manage internship discovery, company research, networking preparation, application tracking, resume analysis, skill gap intelligence, and interview preparation.
 
-> **Current Stage:** Milestone 3 Complete (Company Intelligence, Priority Scoring, Recruiter Research, Relationship Mapping & Streamlit Dashboard Integration)
+> **Current Stage:** Milestone 4 Complete (Gmail OAuth 2.0, Intelligent Email Outreach, Draft Management, Follow-up Assistant & Dashboard)
 
 ## Target User Profile (Editable via Dashboard)
 - **Degree / University:** B.Tech Computer Science Engineering, VIT-AP University
@@ -51,6 +51,20 @@ NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1
 NVIDIA_MODEL=meta/llama-3.3-70b-instruct
 ```
 Live discovery fails explicitly without fabricating data when keys are missing. Use `--mock` (or Mock Mode in the dashboard) for clearly labeled offline test fixtures on `example.test` domains.
+
+## Milestone 4: Gmail OAuth 2.0 Setup (Google Cloud Console)
+1. Open Google Cloud Console → create/select a project → enable the **Gmail API**.
+2. Configure **OAuth consent screen** (External / Testing, add your Gmail address as a Test User) with minimum scopes:
+   - `https://www.googleapis.com/auth/gmail.readonly`
+   - `https://www.googleapis.com/auth/gmail.compose`
+   *(CAREER PILOT intentionally never requests `gmail.send` and never sends emails automatically.)*
+3. Create **OAuth 2.0 Client ID** (Application type: **Desktop app**) and download the JSON file to `.secrets/gmail_credentials.json` (gitignored).
+4. Set in `.env` (optional if using default `.secrets/` paths):
+   ```env
+   GMAIL_CREDENTIALS_FILE=.secrets/gmail_credentials.json
+   GMAIL_TOKEN_FILE=.secrets/gmail_token.json
+   ```
+5. Launch `python main.py dashboard`, open **Email Drafts → Gmail Connection**, and click **Connect Gmail (OAuth 2.0)**. Token refreshes and disconnects are handled safely without exposing tokens in logs or the UI.
 
 ## Running Tests
 

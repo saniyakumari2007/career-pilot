@@ -102,6 +102,17 @@ def ensure_m3_columns(engine: Engine) -> dict[str, object]:
     }
 
 
+_M4_EMAIL_COLUMNS: tuple[tuple[str, str, bool], ...] = (
+    ("parent_email_id", "VARCHAR(64)", True),
+    ("follow_up_eligible", "BOOLEAN NOT NULL DEFAULT 1", False),
+    ("follow_up_due_at", "DATETIME", False),
+    ("reply_received_at", "DATETIME", False),
+    ("recipient_source", "VARCHAR(120) NOT NULL DEFAULT ''", False),
+    ("notes", "TEXT NOT NULL DEFAULT ''", False),
+    ("is_mock", "BOOLEAN NOT NULL DEFAULT 0", False),
+)
+
+
 def ensure_m3_phase6_tables(engine: Engine) -> dict[str, bool]:
     """Idempotently create Phase 6 relationship tables if missing."""
     inspector = inspect(engine)
@@ -110,6 +121,12 @@ def ensure_m3_phase6_tables(engine: Engine) -> dict[str, bool]:
         RecruiterOpportunityLink.__table__.create(bind=engine, checkfirst=True)
         created = True
     return {"recruiter_opportunity_links_created": created}
+
+
+def ensure_m4_columns(engine: Engine) -> dict[str, object]:
+    """Idempotently add Milestone 4 outreach tracking columns to `email_records`."""
+    added = _add_missing_columns(engine, "email_records", _M4_EMAIL_COLUMNS)
+    return {"added_columns": added}
 
 
 def backup_sqlite_database(source_path: Path, backup_path: Path) -> Path:

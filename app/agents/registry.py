@@ -52,6 +52,7 @@ AGENT_REGISTRY: tuple[AgentDefinition, ...] = (
         milestone="M4",
         responsibility="Prepares personalized Gmail drafts, organizes threads, and tracks replies.",
         requires_approval=True,
+        status="Active (M4)",
     ),
     AgentDefinition(
         key="linkedin_networking",
