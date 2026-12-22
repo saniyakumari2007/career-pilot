@@ -44,6 +44,7 @@ AGENT_REGISTRY: tuple[AgentDefinition, ...] = (
         name="Recruiter Research Agent",
         milestone="M3",
         responsibility="Identifies publicly available recruiters, managers, researchers, and alumni.",
+        status="Active (M3)",
     ),
     AgentDefinition(
         key="email_outreach",

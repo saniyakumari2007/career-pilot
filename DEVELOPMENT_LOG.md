@@ -121,3 +121,21 @@
 ### Verification Results
 - Full Pytest suite: **71 passed, 0 failed, 0 skipped** (7.24s).
 - Verified `main.py status` and `PRAGMA integrity_check` (`ok`) on `data/career_pilot.db`.
+
+## 2026-12-22 — Milestone 3, Phase 5: Recruiter Research Agent
+
+### Completed
+- Implemented `app/services/recruiter_research/` (zero schema migrations, zero new dependencies):
+  - `schemas.py` — Pydantic v2 models (`ExtractedRecruiterContact`, `RecruiterVerificationResult`, `RecruiterRelevanceResult`, `RecruiterResearchRunResult`).
+  - `verification.py` — Exact normalized-domain matching (`is_exact_or_subdomain` blocking suffix spoofing), outdated-bio detection, conflicting-affiliation detection, and restricted-platform handling (records snippet-present LinkedIn URLs without ever scraping or accessing LinkedIn).
+  - `role_and_relevance.py` — Deterministic role classification (`technical_recruiter`, `talent_acquisition`, `university_coordinator`, `ai_ml_lead`, `engineering_manager`, `researcher`, `hr_professional`, `other`, `unknown`) and bounded 0–100 relevance scoring (never equating seniority alone with hiring authority).
+  - `recruiter_extractor.py` — `NvidiaRecruiterExtractor` with strict verbatim-only `public_email` guard (never guesses emails), URL provenance checks, and conservative `heuristic_extract_contacts()` fallback.
+  - `mock_provider.py` — Clearly labeled `[MOCK TEST DATA]` fixtures on `example.test` domains.
+  - `pipeline.py` — `RecruiterResearchEngine` with pause check, per-company freshness window (`recruiter_research` in `company_research_history`), collision-safe deduplication (never merges distinct same-name people), opportunity linking, and `ActivityLogger`.
+- Marked `recruiter_research` as `Active (M3)` in `app/agents/registry.py`.
+- Added 9 unit & pipeline tests in `tests/test_recruiter_research_unit.py` and `tests/test_recruiter_research_pipeline.py`.
+
+### Verification Results
+- Full Pytest suite: **80 passed, 0 failed, 0 skipped** (71 existing + 9 new M3 Phase 5 tests).
+- Verified `main.py status` and `PRAGMA integrity_check` (`ok`) on `data/career_pilot.db`.
+- Note: Live Tavily and NVIDIA API calls remain unverified against real credentials (`.env` absent).
