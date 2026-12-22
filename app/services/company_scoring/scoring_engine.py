@@ -123,7 +123,7 @@ def _build_explanation_and_recommendations(
     *,
     company_name: str,
     final_score: float,
-    normalized_observed: float,
+    evidence_coverage_pct: float,
     factors: list[FactorEvaluation],
     confidence_level: str,
     missing_factors: list[str],
@@ -142,14 +142,17 @@ def _build_explanation_and_recommendations(
 
     parts: list[str] = [
         f"{company_name} received a Company Priority Score of {final_score:.1f}/100 "
-        f"(observed-evidence average: {normalized_observed:.1f}/100; confidence: {confidence_level})."
+        f"based on currently observed evidence ({evidence_coverage_pct:.0f}% factor weight coverage; "
+        f"confidence: {confidence_level})."
     ]
     if strengths:
         parts.append("Strengths: " + " ".join(strengths[:3]))
     if mismatches:
-        parts.append("Mismatches: " + " ".join(mismatches[:2]))
+        parts.append("Confirmed mismatches: " + " ".join(mismatches[:2]))
     if missing_factors:
-        parts.append(f"Missing information: {', '.join(missing_factors)}.")
+        parts.append(
+            f"Missing information (not penalized in suitability score; affects confidence): {', '.join(missing_factors)}."
+        )
     if linked_summary.active_count > 0 and linked_summary.best_opportunity_score is not None:
         parts.append(
             f"Separate M2 Opportunity Fit: best active opening is {linked_summary.best_opportunity_score:.1f}/100 "
@@ -197,13 +200,11 @@ def evaluate_company_priority(
 
     if observed_weight <= 0.0:
         normalized_observed = 0.0
-        coverage_factor = 0.0
         final_score = 0.0
     else:
         weighted_sum = sum(float(f.effective_score) * f.weight for f in observed)
         normalized_observed = round(weighted_sum / observed_weight, 2)
-        coverage_factor = round(0.5 + 0.5 * (observed_weight / 100.0), 4)
-        final_score = max(0.0, min(100.0, round(normalized_observed * coverage_factor, 2)))
+        final_score = max(0.0, min(100.0, normalized_observed))
 
     confidence = assess_company_confidence(
         company=company,
@@ -215,7 +216,7 @@ def evaluate_company_priority(
     explanation, recommendations = _build_explanation_and_recommendations(
         company_name=str(company.get("name") or "Unknown"),
         final_score=final_score,
-        normalized_observed=normalized_observed,
+        evidence_coverage_pct=confidence.evidence_coverage_pct,
         factors=factors,
         confidence_level=confidence.level,
         missing_factors=confidence.missing_factors,
@@ -232,7 +233,6 @@ def evaluate_company_priority(
         company_name=str(company.get("name") or "Unknown"),
         company_priority_score=final_score,
         normalized_observed_score=normalized_observed,
-        coverage_factor=coverage_factor,
         factor_evaluations=factors,
         confidence=confidence,
         linked_opportunity_fit=linked_summary,

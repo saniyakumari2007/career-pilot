@@ -16,9 +16,9 @@ Last Updated: 2026-12-22
 | **M8: LangGraph & Background Scheduler** | Pending | Career Manager orchestration across all 10 agents, APScheduler, retry/recovery |
 | **M9: Full QA, Security & Cloud Prep** | Pending | End-to-end tests, security audit, Docker/PostgreSQL deployment guide |
 
-## Live Verification Snapshot (Milestone 3 — Phase 4)
+## Live Verification Snapshot (Milestone 3 — Phase 4, Approach B)
 - Database tables verified: **18 / 18** (`PRAGMA integrity_check`: `ok`)
-- Automated tests: **70 / 70 passed** (59 existing + 11 new M3 Phase 4 scoring & pipeline tests)
+- Automated tests: **71 / 71 passed** (Approach B pure suitability + independent confidence)
 - Active services: `discovery` (M2), `company_intelligence` (M3 P3), `company_scoring` (M3 P4, deterministic)
 - Live external API status: **Not yet verified against real external Tavily/NVIDIA endpoints** (`.env` absent; Phase 4 scoring requires no API keys)
 - Next step: **Milestone 3, Phase 5 (Recruiter Research Agent)**

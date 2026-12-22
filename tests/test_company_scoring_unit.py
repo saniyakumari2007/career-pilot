@@ -55,15 +55,17 @@ def test_verified_strong_company_scores_high_with_high_confidence() -> None:
 
     res = evaluate_company_priority(company=company, profile=USER_PROFILE, now_utc=now)
     assert res.company_priority_score >= 90.0
-    assert res.coverage_factor == 1.0
+    assert res.company_priority_score == res.normalized_observed_score
+    assert res.confidence.evidence_coverage_pct == 100.0
     assert res.confidence.level == "high"
     assert res.confidence.missing_factors == []
+    assert "100% factor weight coverage" in res.explanation
     assert "Noida Agentic Research" in res.explanation
 
 
-def test_missing_information_uses_normalized_coverage_not_arbitrary_35() -> None:
+def test_missing_information_does_not_penalize_suitability_and_reduces_confidence() -> None:
     now = datetime(2026, 12, 22, 10, 0, tzinfo=timezone.utc)
-    # Only location and technical domains known; internship, academic, stipend, recency missing
+    # Only location, technical domains, and career growth known; internship, academic, stipend, recency missing
     sparse = {
         "id": "cmp_sparse",
         "name": "Sparse AI",
@@ -81,9 +83,63 @@ def test_missing_information_uses_normalized_coverage_not_arbitrary_35() -> None
     assert by_key["internship_track_record"].raw_score is None
     assert by_key["academic_alignment"].data_status == "missing"
     assert by_key["compensation_and_paid_potential"].data_status == "missing"
-    assert res.coverage_factor < 1.0
-    assert res.company_priority_score < res.normalized_observed_score
-    assert "Missing information:" in res.explanation
+    assert res.confidence.evidence_coverage_pct < 100.0
+    assert res.company_priority_score == res.normalized_observed_score
+    assert res.confidence.level in ("low", "medium")
+    assert "Missing information" in res.explanation
+    assert "factor weight coverage" in res.explanation
+
+
+def test_equal_suitability_different_coverage_yields_equal_priority_and_different_confidence() -> None:
+    now = datetime(2026, 12, 22, 10, 0, tzinfo=timezone.utc)
+    # Company A: 100% coverage, verified, Noida location
+    full_co = {
+        "id": "cmp_full",
+        "name": "Full Evidence Noida",
+        "domain": "full.in",
+        "website_url": "https://full.in",
+        "careers_url": "https://full.in/careers",
+        "organization_category": "startup",
+        "verification_status": "verified",
+        "locations": ["Noida"],
+        "ai_ml_activities": "Generative AI, Agentic AI, LLMs, RAG, NLP, Python.",
+        "research_activities": "Published RAG benchmarks.",
+        "technical_domains": ["Generative AI", "Agentic AI", "RAG", "NLP", "Python"],
+        "relevant_departments": ["Applied AI"],
+        "internship_availability": "confirmed_available",
+        "internship_information": "Paid 2-month summer internship for 2nd-year B.Tech CSE.",
+        "source_urls": ["https://full.in", "https://full.in/careers"],
+        "last_researched_at": now,
+    }
+    # Company B: Verified Noida only (15% coverage) -> observed suitability = 100.0, low/insufficient confidence
+    noida_only_co = {
+        "id": "cmp_loc_only",
+        "name": "Noida Location Only",
+        "domain": "loconly.in",
+        "verification_status": "verified",
+        "locations": ["Noida"],
+        "source_urls": ["https://loconly.in"],
+    }
+    # Company C: Verified Noida + confirmed internship (30% coverage) -> lower coverage than full_co
+    partial_co = {
+        "id": "cmp_partial",
+        "name": "Partial Noida Co",
+        "domain": "partial.in",
+        "verification_status": "verified",
+        "locations": ["Noida"],
+        "source_urls": ["https://partial.in"],
+        "last_researched_at": now,
+    }
+
+    res_full = evaluate_company_priority(company=full_co, profile=USER_PROFILE, now_utc=now)
+    res_loc = evaluate_company_priority(company=noida_only_co, profile=USER_PROFILE, now_utc=now)
+    res_part = evaluate_company_priority(company=partial_co, profile=USER_PROFILE, now_utc=now)
+
+    assert res_loc.company_priority_score == 100.0
+    assert res_loc.confidence.evidence_coverage_pct == 15.0
+    assert res_loc.confidence.confidence_score < res_part.confidence.confidence_score < res_full.confidence.confidence_score
+    assert res_full.confidence.level == "high"
+    assert res_loc.confidence.level != "high"
 
 
 def test_completely_empty_company_returns_zero_and_insufficient_evidence() -> None:
@@ -115,7 +171,8 @@ def test_marketing_ai_buzzword_only_and_confirmed_mismatches() -> None:
     assert by_key["academic_alignment"].data_status == "confirmed_mismatch"
     assert by_key["location_suitability"].data_status == "confirmed_mismatch"
     assert by_key["compensation_and_paid_potential"].data_status == "confirmed_mismatch"
-    assert res.company_priority_score < 35.0
+    assert res.company_priority_score == res.normalized_observed_score
+    assert res.company_priority_score < 40.0
 
 
 def test_high_score_can_still_have_low_confidence_when_unverified_and_stale() -> None:

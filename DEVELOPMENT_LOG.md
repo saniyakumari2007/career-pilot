@@ -109,3 +109,15 @@
 ### Verification Results
 - Full Pytest suite: **70 passed, 0 failed, 0 skipped** (59 existing + 11 new M3 Phase 4 tests).
 - Verified `main.py status` and `PRAGMA integrity_check` (`ok`) on `data/career_pilot.db`.
+
+## 2026-12-22 — Milestone 3, Phase 4 Mathematical Correction (Approach B)
+
+### Completed
+- Switched `CompanyPriorityScoring` from coverage-discounted suitability (`normalized_observed_score * coverage_factor`) to **Approach B: Pure Suitability with Independent Evidence Confidence** (`company_priority_score = normalized_observed_score`, `0.0` when `observed_weight == 0`).
+- Removed `coverage_factor` from `CompanyScoreResult` and `company_score_breakdown` in `app/services/company_scoring/schemas.py` and `scoring_engine.py`.
+- Updated `_build_explanation_and_recommendations()` to state `evidence_coverage_pct`, `confidence_level`, missing factors (not penalized in suitability), and confirmed mismatches clearly.
+- Updated and expanded `tests/test_company_scoring_unit.py` (equal observed suitability with differing coverage produces equal priority scores and distinct confidence assessments).
+
+### Verification Results
+- Full Pytest suite: **71 passed, 0 failed, 0 skipped** (7.24s).
+- Verified `main.py status` and `PRAGMA integrity_check` (`ok`) on `data/career_pilot.db`.

@@ -76,7 +76,6 @@ class CompanyScoreResult(BaseModel):
     company_name: str
     company_priority_score: float = Field(ge=0, le=100)
     normalized_observed_score: float = Field(ge=0, le=100)
-    coverage_factor: float = Field(ge=0, le=1)
     factor_evaluations: list[FactorEvaluation]
     confidence: ConfidenceAssessment
     linked_opportunity_fit: LinkedOpportunityFitSummary
@@ -91,7 +90,6 @@ class CompanyScoreResult(BaseModel):
             for f in self.factor_evaluations
         }
         breakdown["normalized_observed_score"] = self.normalized_observed_score
-        breakdown["coverage_factor"] = self.coverage_factor
         breakdown["confidence_level"] = self.confidence.level
         breakdown["confidence_score"] = self.confidence.confidence_score
         breakdown["evidence_coverage_pct"] = self.confidence.evidence_coverage_pct
