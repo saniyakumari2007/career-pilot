@@ -23,6 +23,10 @@ pytest>=8.0,<10.0
 # Resume PDF Parsing (Milestone 7)
 pypdf>=5.0,<8.0
 
+# Multi-Agent Orchestration & Background Scheduler (Milestone 9)
+langgraph>=0.2,<2.0
+apscheduler>=3.10,<4.0
+
 # -----------------------------------------------------------------------------
 # Future Milestones (install when implementing respective milestones)
 # M2+: langgraph, langchain, langchain-openai, langchain-groq, httpx, beautifulsoup4

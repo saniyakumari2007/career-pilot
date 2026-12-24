@@ -82,6 +82,14 @@ class Settings(BaseSettings):
     # Application Assistant (Milestone 6+)
     application_reminder_days: str = "7,3,1,0"
 
+    # LangGraph & APScheduler (Milestone 9)
+    scheduler_enabled: bool = True
+    scheduler_max_concurrent_workflows: int = Field(default=1, ge=1, le=4)
+    workflow_max_retries: int = Field(default=2, ge=0, le=5)
+    workflow_retry_delay_sec: float = Field(default=1.0, ge=0.0, le=60.0)
+    workflow_timeout_sec: int = Field(default=300, ge=30, le=3600)
+    daily_workflow_execution_limit: int = Field(default=10, ge=1, le=100)
+
     @property
     def is_sqlite(self) -> bool:
         return self.database_url.startswith("sqlite")

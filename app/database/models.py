@@ -863,3 +863,75 @@ class MarketReport(Base):
     metrics: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     recommendations: Mapped[list[dict[str, str]]] = mapped_column(JSON, default=list, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class WorkflowExecution(Base, TimestampMixin):
+    """Persistent LangGraph Career Manager workflow execution & checkpoint record."""
+
+    __tablename__ = "workflow_executions"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("wfx"))
+    idempotency_key: Mapped[str] = mapped_column(String(128), unique=True, nullable=False, index=True)
+    workflow_type: Mapped[str] = mapped_column(String(60), nullable=False, index=True)
+    mode: Mapped[str] = mapped_column(String(20), default="mock", nullable=False)
+    status: Mapped[str] = mapped_column(String(40), default="pending", nullable=False, index=True)
+    current_node: Mapped[str] = mapped_column(String(80), default="", nullable=False)
+    completed_nodes: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    failed_nodes: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    state_snapshot: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    retry_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    max_retries: Mapped[int] = mapped_column(Integer, default=2, nullable=False)
+    approval_required: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    error_summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class WorkflowNodeExecution(Base):
+    """Node-level audit trail for a LangGraph workflow execution."""
+
+    __tablename__ = "workflow_node_executions"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("wfn"))
+    workflow_execution_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("workflow_executions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    node_name: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(40), nullable=False)
+    retry_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    output_summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    error_details: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    executed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class SchedulerJobConfig(Base, TimestampMixin):
+    """Persistent APScheduler job configuration and last/next execution status."""
+
+    __tablename__ = "scheduler_jobs"
+
+    job_id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    job_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    workflow_type: Mapped[str] = mapped_column(String(60), nullable=False)
+    schedule_spec: Mapped[str] = mapped_column(String(80), nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    next_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_status: Mapped[str] = mapped_column(String(40), default="idle", nullable=False)
+
+
+class SchedulerExecutionHistory(Base):
+    """Audit history of APScheduler job runs."""
+
+    __tablename__ = "scheduler_execution_history"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("sch"))
+    job_id: Mapped[str] = mapped_column(
+        String(80), ForeignKey("scheduler_jobs.job_id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    workflow_execution_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    status: Mapped[str] = mapped_column(String(40), nullable=False)
+    duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    error_details: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    executed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)

@@ -13,12 +13,12 @@ Last Updated: 2026-12-24
 | **M5: LinkedIn Networking Assistant** | Complete | Compliance-first public contact discovery, deterministic 0–100 relevance scoring, grounded `LinkedInMessageGenerator` (5 categories + configurable limits), `networking_repo`, `prepare_due_follow_ups()`, `ensure_m5_columns()`, and 4-tab LinkedIn Networking dashboard; 106/106 tests passing |
 | **M6: Applications, Resume & Skill Gap** | Complete (M6 + M7) | M6 `ApplicationAssistantEngine` + M7 `ResumeIntelligenceEngine` (`pypdf` parsing, versioning, quality & heuristic ATS, M6 reassessment preserving `ResumeAnalysisHistory`) and `SkillGapEngine` (evidence-based classification & learning roadmap); **21 tables**, **119/119 tests passing** |
 | **M7: Interview Prep & Market Intelligence** | Complete (M8) | `InterviewPrepEngine` (9-category grounded questions, 13-topic Java DSA catalog, 6-criteria text mock evaluation, realistic prep roadmaps) & `MarketIntelligenceEngine` (sample-size-aware weekly/monthly reports, evidence-backed recommendations); **27 tables**, **124/124 tests passing** |
-| **M8: LangGraph & Background Scheduler** | Pending (Next) | Career Manager orchestration across all 10 agents, APScheduler, retry/recovery |
-| **M9: Full QA, Security & Cloud Prep** | Pending | End-to-end tests, security audit, Docker/PostgreSQL deployment guide |
+| **M8: LangGraph & Background Scheduler** | Complete (M9) | `CareerManagerGraph` (`langgraph.graph.StateGraph` coordinating all existing M2–M8 agents, durable checkpoints, conditional routing, pause/resume/cancel/retry, approval gating), `CareerPilotScheduler` (`APScheduler` singleton in `Asia/Kolkata` with 7 jobs), CLI (`workflow-run`, `workflow-history`, `workflow-retry`, `scheduler-*`), and Career Manager dashboard; **31 tables**, **129/129 tests passing** |
+| **M9: Full QA, Security & Cloud Prep** | Pending (Next) | End-to-end hardening, security audit, Docker/PostgreSQL deployment guide |
 
-## Live Verification Snapshot (Milestone 8 Complete)
-- Database tables verified: **27 / 27** (`interview_sessions`, `interview_questions`, `dsa_practice_records`, `prep_roadmap_tasks`, `market_observations`, `market_reports` added; `PRAGMA integrity_check`: `ok`)
-- Automated tests: **124 / 124 passed** (119 existing + 5 new M8 interview, DSA, market, migration, and dashboard tests)
-- Dashboard pages active: **14 / 14** (including Interview Preparation and Market Intelligence)
+## Live Verification Snapshot (Milestone 9 Complete)
+- Database tables verified: **31 / 31** (`workflow_executions`, `workflow_node_executions`, `scheduler_jobs`, `scheduler_execution_history` added; `PRAGMA integrity_check`: `ok`)
+- Automated tests: **129 / 129 passed** (124 existing + 5 new M9 LangGraph, APScheduler, migration, and dashboard tests)
+- Dashboard pages active: **15 / 15** (all workspace, outreach, career growth, and system pages active)
 - Live external API status: **Tavily/NVIDIA/Gmail live endpoints not yet tested against real credentials** (`.secrets/` and `.env` absent; mocked/offline responses used)
-- Next milestone: **LangGraph & Background Scheduler**
+- Next milestone: **Full QA, Security Audit & Cloud/Docker Deployment Prep**

@@ -21,6 +21,7 @@ from app.database.migrations import (
     ensure_m6_columns,
     ensure_m7_columns,
     ensure_m8_tables,
+    ensure_m9_tables,
 )
 from app.database.models import SystemState, UserProfile
 
@@ -118,6 +119,7 @@ def init_db(settings: Settings | None = None, database_url: str | None = None) -
     ensure_m6_columns(engine)
     ensure_m7_columns(engine)
     ensure_m8_tables(engine)
+    ensure_m9_tables(engine)
 
     with session_scope(url) as session:
         existing_profile = session.get(UserProfile, "default")

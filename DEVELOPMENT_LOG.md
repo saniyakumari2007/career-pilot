@@ -255,6 +255,21 @@
 - CLI `init-db` (2x), `status`, `report`, and `PRAGMA integrity_check` (`ok`): **21 tables** (`resume_analysis_history` added; `resume_versions` & `skills` extended).
 - Live Streamlit `/_stcore/health`: **HTTP 200 `ok`**.
 
+## 2026-12-24 — Milestone 9: LangGraph Multi-Agent Orchestration & Background Scheduler
+
+### Completed
+- Installed `apscheduler 3.11.4` (`tzlocal 5.4.5`) in `.venv` alongside preinstalled `langgraph`, and updated `requirements.txt`.
+- Added 4 M9 tables in `app/database/models.py` (`workflow_executions`, `workflow_node_executions`, `scheduler_jobs`, `scheduler_execution_history` — **31 domain tables** total) and idempotent `ensure_m9_tables(engine)` in `app/database/migrations.py` wired into `init_db()`.
+- Implemented `app/database/repositories/workflow_repo.py` and `app/agents/langgraph_manager.py` (`CareerManagerGraph` using `langgraph.graph.StateGraph` with typed `CareerManagerState`, idempotent node resumption, bounded retries, conditional routing, pause/cancel, and `ApprovalRequest` gating for external actions).
+- Implemented `app/services/scheduler_service.py` (`CareerPilotScheduler` singleton using `APScheduler` in `Asia/Kolkata` timezone with duplicate-startup guard, misfire handling, pause/resume/stop, and 7 persisted scheduled jobs).
+- Added CLI commands in `main.py` (`workflow-run`, `workflow-history`, `workflow-retry`, `scheduler-status`, `scheduler-start`, `scheduler-stop`) and `app/dashboard/pages/career_manager.py`, marking `career_manager` as `Active (M9)` in `app/agents/registry.py`.
+- Added 5 tests in `tests/test_langgraph_and_scheduler.py` and `tests/test_dashboard_smoke.py`.
+
+### Verification Results
+- Full Pytest suite: **129 passed, 0 failed, 0 skipped** (26.34s).
+- CLI `init-db` (2x), `status`, `scheduler-status`, `scheduler-start --seconds 1`, `workflow-run monthly`, `workflow-history`, and `PRAGMA integrity_check` (`ok`): **31 tables**.
+- Live Streamlit `/_stcore/health`: **HTTP 200 `ok`**.
+
 ## 2026-12-24 — Milestone 8: Interview Preparation & Career Market Intelligence
 
 ### Completed
@@ -272,4 +287,19 @@
 ### Verification Results
 - Full Pytest suite: **124 passed, 0 failed, 0 skipped** (28.73s).
 - CLI `init-db` (2x), `status`, `report`, and `PRAGMA integrity_check` (`ok`): **27 tables**.
+- Live Streamlit `/_stcore/health`: **HTTP 200 `ok`**.
+
+## 2026-12-24 — Milestone 9: LangGraph Multi-Agent Orchestration & Background Scheduler
+
+### Completed
+- Installed `apscheduler 3.11.4` (`tzlocal 5.4.5`) in `.venv` alongside preinstalled `langgraph`, and updated `requirements.txt`.
+- Added 4 M9 tables in `app/database/models.py` (`workflow_executions`, `workflow_node_executions`, `scheduler_jobs`, `scheduler_execution_history` — **31 domain tables** total) and idempotent `ensure_m9_tables(engine)` in `app/database/migrations.py` wired into `init_db()`.
+- Implemented `app/database/repositories/workflow_repo.py` and `app/agents/langgraph_manager.py` (`CareerManagerGraph` using `langgraph.graph.StateGraph` with typed `CareerManagerState`, idempotent node resumption, bounded retries, conditional routing, pause/cancel, and `ApprovalRequest` gating for external actions).
+- Implemented `app/services/scheduler_service.py` (`CareerPilotScheduler` singleton using `APScheduler` in `Asia/Kolkata` timezone with duplicate-startup guard, misfire handling, pause/resume/stop, and 7 persisted scheduled jobs).
+- Added CLI commands in `main.py` (`workflow-run`, `workflow-history`, `workflow-retry`, `scheduler-status`, `scheduler-start`, `scheduler-stop`) and `app/dashboard/pages/career_manager.py`, marking `career_manager` as `Active (M9)` in `app/agents/registry.py`.
+- Added 5 tests in `tests/test_langgraph_and_scheduler.py` and `tests/test_dashboard_smoke.py`.
+
+### Verification Results
+- Full Pytest suite: **129 passed, 0 failed, 0 skipped** (26.34s).
+- CLI `init-db` (2x), `status`, `scheduler-status`, `scheduler-start --seconds 1`, `workflow-run monthly`, `workflow-history`, and `PRAGMA integrity_check` (`ok`): **31 tables**.
 - Live Streamlit `/_stcore/health`: **HTTP 200 `ok`**.

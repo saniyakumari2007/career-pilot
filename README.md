@@ -4,7 +4,7 @@
 
 CAREER PILOT is a persistent, multi-agent personal career assistant built around a human-in-the-loop safety model. It is designed to help manage internship discovery, company research, networking preparation, application tracking, resume analysis, skill gap intelligence, and interview preparation.
 
-> **Current Stage:** Milestone 8 Complete (Interview Preparation Assistant, Java DSA Practice, Mock Evaluation & Career Market Intelligence)
+> **Current Stage:** Milestone 9 Complete (LangGraph Multi-Agent Orchestration, APScheduler Background Jobs & Career Manager)
 
 ## Target User Profile (Editable via Dashboard)
 - **Degree / University:** B.Tech Computer Science Engineering, VIT-AP University
@@ -74,7 +74,12 @@ Live discovery fails explicitly without fabricating data when keys are missing. 
 
 ## Architecture Summary
 - **Configuration:** `app/config/settings.py` (Pydantic Settings, `.env` loading, secret masking) & `app/config/defaults.py`
-- **Database:** `app/database/` (SQLAlchemy 2.0, SQLite with WAL + `PRAGMA foreign_keys=ON`, clean PostgreSQL migration path via `DATABASE_URL`). Contains **27 tables** (`interview_sessions`, `interview_questions`, `dsa_practice_records`, `prep_roadmap_tasks`, `market_observations`, `market_reports` added in M8) with idempotent additive migrations in `app/database/migrations.py` (`ensure_m3_columns` through `ensure_m8_tables` invoked automatically by `python main.py init-db`). Backups and uploaded resumes are stored in gitignored `data/backups/` and `data/resumes/`.
+- **Database:** `app/database/` (SQLAlchemy 2.0, SQLite with WAL + `PRAGMA foreign_keys=ON`, clean PostgreSQL migration path via `DATABASE_URL`). Contains **31 tables** (`workflow_executions`, `workflow_node_executions`, `scheduler_jobs`, `scheduler_execution_history` added in M9) with idempotent additive migrations in `app/database/migrations.py` (`ensure_m3_columns` through `ensure_m9_tables` invoked automatically by `python main.py init-db`). Backups and uploaded resumes are stored in gitignored `data/backups/` and `data/resumes/`.
+- **LangGraph & APScheduler (Milestone 9):** `app/agents/langgraph_manager.py` & `app/services/scheduler_service.py` — `CareerManagerGraph` (`StateGraph` coordinating M2–M8 services with durable checkpoints, conditional routing, pause/resume/cancel/retry, and approval gating) and singleton `CareerPilotScheduler` (`Asia/Kolkata` timezone, 7 configurable cron jobs).
+
+```
+User Dashboard -> Career Manager -> LangGraph StateGraph -> Existing Agents (M2-M8) -> SQLite/PostgreSQL & External Research -> Reports & Approvals
+```
 - **Interview Prep & Market Intelligence (Milestone 8):** `app/services/interview_prep/` & `app/services/market_intelligence/` — 9-category grounded question generation, 13-topic Java DSA catalog (with practice-note completion guard), 6-criterion text mock interview evaluation, realistic daily/weekly prep roadmaps, and sample-size-aware weekly/monthly market reports.
 - **Resume Intelligence & Skill Gap (Milestone 7):** `app/services/resume_intelligence/` & `app/services/skill_gap/` — `pypdf` multi-page PDF parsing with scanned-PDF detection and manual correction, version history & comparison, 10-dimension quality review, transparent heuristic ATS checks (explicitly not a proprietary ATS algorithm), M6 application reassessment preserving historical snapshots, and evidence-based skill gap classification with learning roadmaps.
 - **Application Assistant (Milestone 6):** `app/services/application_assistant/` & `app/database/repositories/application_repo.py` — conservative eligibility verification (`Eligible` / `Ineligible` / `Needs Verification`), resume-to-opportunity matching, grounded cover letter & form field preparation, document checklist, `Asia/Kolkata` deadline monitoring (`APPLICATION_REMINDER_DAYS=7,3,1,0`), and explicit approval/manual-submission safeguards.

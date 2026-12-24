@@ -19,11 +19,12 @@ AGENT_REGISTRY: tuple[AgentDefinition, ...] = (
     AgentDefinition(
         key="career_manager",
         name="Career Manager Agent",
-        milestone="M8",
+        milestone="M9",
         responsibility=(
             "Central LangGraph supervisor: assigns tasks, tracks execution, "
             "handles failures, prevents duplicates, manages priorities, and builds reports."
         ),
+        status="Active (M9)",
     ),
     AgentDefinition(
         key="internship_discovery",

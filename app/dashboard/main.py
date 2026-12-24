@@ -16,6 +16,7 @@ from app.config.settings import get_settings  # noqa: E402
 from app.dashboard.pages import (  # noqa: E402
     activity_history,
     applications,
+    career_manager,
     companies,
     email_drafts,
     interview_prep,
@@ -55,7 +56,7 @@ def main() -> None:
     with st.sidebar:
         st.markdown('<div class="cp-sidebar-brand">CAREER PILOT</div>', unsafe_allow_html=True)
         st.markdown(
-            '<div class="cp-sidebar-meta">Autonomous Career System · Milestone 8</div>',
+            '<div class="cp-sidebar-meta">Autonomous Career System · Milestone 9</div>',
             unsafe_allow_html=True,
         )
         pill_class = "cp-badge-paused" if paused else "cp-badge-active"
@@ -70,6 +71,7 @@ def main() -> None:
         {
             "Workspace": [
                 st.Page(overview.render, title="Overview Dashboard", url_path="overview", default=True),
+                st.Page(career_manager.render, title="Career Manager", url_path="career-manager"),
                 st.Page(opportunities.render, title="Internship Opportunities", url_path="opportunities"),
                 st.Page(companies.render, title="Company Intelligence", url_path="companies"),
                 st.Page(recruiters.render, title="Recruiter Database", url_path="recruiters"),
