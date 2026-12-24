@@ -74,6 +74,11 @@ class Settings(BaseSettings):
     gmail_credentials_file: str = ".secrets/gmail_credentials.json"
     gmail_token_file: str = ".secrets/gmail_token.json"
 
+    # LinkedIn Networking Assistant (Milestone 5+)
+    linkedin_connection_note_max_chars: int = Field(default=300, ge=100, le=300)
+    linkedin_message_max_chars: int = Field(default=1200, ge=200, le=5000)
+    linkedin_followup_interval_days: int = Field(default=7, ge=1, le=90)
+
     @property
     def is_sqlite(self) -> bool:
         return self.database_url.startswith("sqlite")

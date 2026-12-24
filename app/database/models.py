@@ -126,6 +126,28 @@ EMAIL_STATUSES: tuple[str, ...] = (
     "Cancelled",
 )
 
+NETWORKING_CATEGORIES: tuple[str, ...] = (
+    "connection_request",
+    "recruiter_networking",
+    "technical_networking",
+    "research_networking",
+    "follow_up",
+)
+
+NETWORKING_STATUSES: tuple[str, ...] = (
+    "Identified",
+    "Draft",
+    "Message Generated",
+    "Ready for Review",
+    "Approved",
+    "Manually Sent",
+    "Connected",
+    "Replied",
+    "Follow-up Due",
+    "Closed",
+    "Archived",
+)
+
 
 class UserProfile(Base, TimestampMixin):
     """Persistent editable user profile and internship preferences."""
@@ -358,19 +380,33 @@ class NetworkingHistory(Base, TimestampMixin):
     __tablename__ = "networking_history"
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("net"))
+    dedup_key: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
+    company_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("companies.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     recruiter_id: Mapped[str | None] = mapped_column(
         String(64), ForeignKey("recruiters.id", ondelete="SET NULL"), nullable=True, index=True
     )
     opportunity_id: Mapped[str | None] = mapped_column(
         String(64), ForeignKey("opportunities.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    parent_networking_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("networking_history.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     platform: Mapped[str] = mapped_column(String(40), default="LinkedIn", nullable=False)
     message_type: Mapped[str] = mapped_column(String(60), default="connection_request", nullable=False)
+    public_profile_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     draft_content: Mapped[str] = mapped_column(Text, default="", nullable=False)
     status: Mapped[str] = mapped_column(String(40), default="Draft", nullable=False, index=True)
     approval_status: Mapped[str] = mapped_column(String(40), default="pending", nullable=False)
+    follow_up_eligible: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    follow_up_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    manually_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    reply_received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     interacted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    evidence_sources: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
     notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    is_mock: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
 
 class Application(Base, TimestampMixin):

@@ -60,6 +60,7 @@ AGENT_REGISTRY: tuple[AgentDefinition, ...] = (
         milestone="M5",
         responsibility="Drafts personalized connection notes and follow-ups without scraping or automation.",
         requires_approval=True,
+        status="Active (M5)",
     ),
     AgentDefinition(
         key="application_assistant",

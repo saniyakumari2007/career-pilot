@@ -199,3 +199,23 @@
 - CLI `init-db` (2x), `status`, `report`, and `PRAGMA integrity_check` (`ok`): `email_records` upgraded to **25 columns**.
 - Live Streamlit `/_stcore/health` on `127.0.0.1:8512`: **HTTP 200 `ok`**.
 - Note: Live Google Gmail OAuth consent & API calls have **not** been tested against a real Google Cloud OAuth client JSON yet (`.secrets/gmail_credentials.json` is absent); Gmail API interactions were verified with mocked Google API responses.
+
+## 2026-12-24 — Milestone 5: LinkedIn Networking & Professional Relationship Assistant
+
+### Completed
+- Extended `NetworkingHistory` in `app/database/models.py` with M5 tracking fields (`dedup_key`, `company_id`, `parent_networking_id`, `public_profile_url`, `follow_up_eligible`, `follow_up_due_at`, `manually_sent_at`, `reply_received_at`, `evidence_sources`, `is_mock`), `NETWORKING_CATEGORIES` & `NETWORKING_STATUSES`, plus idempotent `ensure_m5_columns(engine)` in `app/database/migrations.py` wired into `init_db()`.
+- Added configurable M5 limits in `app/config/settings.py` and `.env.example` (`LINKEDIN_CONNECTION_NOTE_MAX_CHARS=300`, `LINKEDIN_MESSAGE_MAX_CHARS=1200`, `LINKEDIN_FOLLOWUP_INTERVAL_DAYS=7`).
+- Implemented `app/database/repositories/networking_repo.py` (`create_networking_record`, `list_networking_records`, `approve_networking_record`, `mark_manually_sent`, `mark_connected`, `mark_replied`, `list_follow_up_candidates`, `delete_networking_record`) with cross-company validation and duplicate prevention, and updated `overview_repo.py` draft counts.
+- Implemented `app/services/linkedin_networking/`:
+  - `schemas.py` — Pydantic v2 models (`NetworkingRelevanceResult`, `LinkedInMessageRequest`, `GeneratedLinkedInMessage`, `LinkedInDiscoveryResult`, `FollowUpCheckResult`).
+  - `relevance.py` — Deterministic 0–100 `score_networking_relevance()` evaluating technical interests, internship recruitment, company & research alignment, role relevance (never rewards seniority alone), and evidence/freshness, kept separate from Company Priority and Opportunity Fit scores.
+  - `message_generator.py` — `LinkedInMessageGenerator` (NVIDIA LLM + deterministic grounded fallback) supporting all 5 message categories (`connection_request`, `recruiter_networking`, `technical_networking`, `research_networking`, `follow_up`) grounded in `UserProfile` (VIT-AP, GENESIS, May–June 2027) with configurable character limits.
+  - `follow_up.py` — `prepare_due_follow_ups()` preventing duplicate follow-ups and respecting configurable waiting intervals.
+  - `mock_provider.py` & `pipeline.py` — `run_linkedin_discovery_pipeline()` (strict `live` vs `mock` separation, reuses `RecruiterResearchEngine` & `RelationshipMappingEngine`, zero LinkedIn scraping/login/automation) and `generate_and_save_networking_message()`, integrated with `is_system_paused()` and `ActivityLogger`.
+- Upgraded `app/dashboard/pages/linkedin_networking.py` (`Networking Overview` KPIs, `Professional Discovery`, `Professional Profiles`, `Message Assistant`, `Networking Tracker`), updated `app/dashboard/main.py` subtitle to `Milestone 5`, and marked `linkedin_networking` as `Active (M5)` in `app/agents/registry.py`.
+- Added 8 new tests in `tests/test_linkedin_networking_unit.py`, `tests/test_linkedin_networking_pipeline.py`, and `tests/test_dashboard_smoke.py`.
+
+### Verification Results
+- Full Pytest suite: **106 passed, 0 failed, 0 skipped** (13.65s).
+- CLI `init-db` (2x), `status`, `report`, and `PRAGMA integrity_check` (`ok`): `networking_history` upgraded to **22 columns** across 19 tables.
+- Note: Live Tavily/NVIDIA calls were not executed against external endpoints (`.env` absent; mock/offline fixtures used). LinkedIn scraping/automation is intentionally excluded by design.

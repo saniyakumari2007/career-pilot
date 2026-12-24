@@ -158,3 +158,63 @@ def test_email_drafts_page_renders_empty_and_populated(
     finally:
         dispose_engines()
         get_settings.cache_clear()
+
+
+def test_linkedin_networking_page_renders_empty_and_populated(
+    tmp_path: Path, monkeypatch
+) -> None:
+    if str(PROJECT_ROOT) not in sys.path:
+        sys.path.insert(0, str(PROJECT_ROOT))
+
+    db_file = tmp_path / "dash_m5.db"
+    db_url = f"sqlite:///{db_file.as_posix()}"
+    monkeypatch.setenv("DATABASE_URL", db_url)
+
+    from app.config.settings import get_settings
+    from app.database.repositories.company_repo import create_company
+    from app.database.repositories.recruiter_repo import list_recruiters
+    from app.database.session import dispose_engines, init_db, session_scope
+    from app.services.linkedin_networking.pipeline import (
+        generate_and_save_networking_message,
+        run_linkedin_discovery_pipeline,
+    )
+    from app.services.linkedin_networking.schemas import LinkedInMessageRequest
+
+    get_settings.cache_clear()
+    init_db(database_url=db_url)
+
+    def _render_linkedin_page() -> None:
+        from app.config.settings import get_settings
+        from app.dashboard.pages.linkedin_networking import render
+        from app.database.session import init_db
+
+        get_settings.cache_clear()
+        init_db()
+        render()
+
+    try:
+        at_empty = AppTest.from_function(_render_linkedin_page, default_timeout=15)
+        at_empty.run()
+        assert not at_empty.exception, f"LinkedIn page (empty) raised: {at_empty.exception}"
+
+        with session_scope(db_url) as session:
+            comp = create_company(session, name="Example Robotics", ai_ml_activities="Agentic AI")
+            run_linkedin_discovery_pipeline(session, company_id=comp.id, mode="mock")
+            rec = list_recruiters(session, company_id=comp.id)[0]
+            generate_and_save_networking_message(
+                session,
+                LinkedInMessageRequest(
+                    recruiter_id=rec.id,
+                    company_id=comp.id,
+                    message_type="connection_request",
+                    use_llm=False,
+                ),
+                mock_mode=True,
+            )
+
+        at_pop = AppTest.from_function(_render_linkedin_page, default_timeout=15)
+        at_pop.run()
+        assert not at_pop.exception, f"LinkedIn page (populated) raised: {at_pop.exception}"
+    finally:
+        dispose_engines()
+        get_settings.cache_clear()

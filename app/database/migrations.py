@@ -123,9 +123,29 @@ def ensure_m3_phase6_tables(engine: Engine) -> dict[str, bool]:
     return {"recruiter_opportunity_links_created": created}
 
 
+_M5_NETWORKING_COLUMNS: tuple[tuple[str, str, bool], ...] = (
+    ("dedup_key", "VARCHAR(255)", True),
+    ("company_id", "VARCHAR(64)", True),
+    ("parent_networking_id", "VARCHAR(64)", True),
+    ("public_profile_url", "VARCHAR(500)", False),
+    ("follow_up_eligible", "BOOLEAN NOT NULL DEFAULT 0", False),
+    ("follow_up_due_at", "DATETIME", False),
+    ("manually_sent_at", "DATETIME", False),
+    ("reply_received_at", "DATETIME", False),
+    ("evidence_sources", "JSON NOT NULL DEFAULT '[]'", False),
+    ("is_mock", "BOOLEAN NOT NULL DEFAULT 0", False),
+)
+
+
 def ensure_m4_columns(engine: Engine) -> dict[str, object]:
     """Idempotently add Milestone 4 outreach tracking columns to `email_records`."""
     added = _add_missing_columns(engine, "email_records", _M4_EMAIL_COLUMNS)
+    return {"added_columns": added}
+
+
+def ensure_m5_columns(engine: Engine) -> dict[str, object]:
+    """Idempotently add Milestone 5 LinkedIn networking columns to `networking_history`."""
+    added = _add_missing_columns(engine, "networking_history", _M5_NETWORKING_COLUMNS)
     return {"added_columns": added}
 
 

@@ -43,7 +43,8 @@ def get_dashboard_metrics(session: Session, relevance_threshold: float = 60.0) -
             EmailRecord.status.in_(("Draft", "Draft Generated", "Draft Saved")),
         ),
         "linkedin_drafts": _count(
-            NetworkingHistory, NetworkingHistory.status == "Draft"
+            NetworkingHistory,
+            NetworkingHistory.status.in_(("Draft", "Message Generated", "Ready for Review")),
         ),
         "applications_total": _count(Application),
         "applications_submitted": _count(
