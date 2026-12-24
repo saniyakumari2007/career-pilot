@@ -219,3 +219,19 @@
 - Full Pytest suite: **106 passed, 0 failed, 0 skipped** (13.65s).
 - CLI `init-db` (2x), `status`, `report`, and `PRAGMA integrity_check` (`ok`): `networking_history` upgraded to **22 columns** across 19 tables.
 - Note: Live Tavily/NVIDIA calls were not executed against external endpoints (`.env` absent; mock/offline fixtures used). LinkedIn scraping/automation is intentionally excluded by design.
+
+## 2026-12-24 — Milestone 6: Intelligent Application Assistant
+
+### Completed
+- Extended `Application` in `app/database/models.py` with M6 fields (`source_url`, `source_type`, `approval_status`, `eligibility_status`, `eligibility_details`, `resume_match_score`, `resume_match_details`, `cover_letter_draft`, `preparation_package`, `documents_checklist`, `reminder_sent_offsets`, `is_mock`), expanded `APPLICATION_STATUSES` (`Saved`, `Researching`, `Preparing`, `Ready for Review`, `Offer`, `Expired` alongside M1 statuses), and added `ApplicationStatusHistory` (`application_status_history` table).
+- Added idempotent `ensure_m6_columns(engine)` in `app/database/migrations.py` wired into `init_db()` and `APPLICATION_REMINDER_DAYS=7,3,1,0` in `app/config/settings.py` / `.env.example`.
+- Implemented `app/database/repositories/application_repo.py` (`create_application_from_opportunity`, `create_manual_application`, `transition_application_status` with validated transitions and `Submitted` explicit-confirmation + `approval_status == "approved"` guard, `list_status_history`, `approve_application_for_submission`, `delete_application`).
+- Implemented `app/services/application_assistant/`:
+  - `schemas.py`, `eligibility.py` (conservative 3-state `assess_application_eligibility` reusing M2 `evaluate_eligibility`), `resume_matcher.py` (`match_resume_to_opportunity` separating suitability from confidence and flagging `Limited` JDs), `preparation.py` (grounded cover letter, form field mapping, document checklist), `deadline_monitor.py` (`Asia/Kolkata` timezone + deduplicated reminders + `Expired` transitions), and `pipeline.py` (`ApplicationAssistantEngine` + `get_application_research_context`).
+- Built full 5-tab `app/dashboard/pages/applications.py`, updated `app/dashboard/main.py` subtitle to `Milestone 6`, and marked `application_assistant` as `Active (M6)` in `app/agents/registry.py`.
+- Added 8 new tests in `tests/test_application_assistant_unit.py`, `tests/test_application_assistant_pipeline.py`, and `tests/test_dashboard_smoke.py`.
+
+### Verification Results
+- Full Pytest suite: **114 passed, 0 failed, 0 skipped** (9.86s).
+- CLI `init-db` (2x), `status`, `report`, and `PRAGMA integrity_check` (`ok`): **20 tables** (`application_status_history` added; `applications` extended).
+- Note: Live external API calls (Tavily/NVIDIA/Gmail) remain untested against real credentials (`.env` absent; offline/mocked fixtures used).

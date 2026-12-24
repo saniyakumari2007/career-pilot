@@ -68,6 +68,7 @@ AGENT_REGISTRY: tuple[AgentDefinition, ...] = (
         milestone="M6",
         responsibility="Prepares answers, organizes documents, checks eligibility, and tracks deadlines.",
         requires_approval=True,
+        status="Active (M6)",
     ),
     AgentDefinition(
         key="resume_intelligence",

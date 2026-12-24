@@ -143,9 +143,35 @@ def ensure_m4_columns(engine: Engine) -> dict[str, object]:
     return {"added_columns": added}
 
 
+_M6_APPLICATION_COLUMNS: tuple[tuple[str, str, bool], ...] = (
+    ("source_url", "VARCHAR(700) NOT NULL DEFAULT ''", False),
+    ("source_type", "VARCHAR(60) NOT NULL DEFAULT 'manual'", False),
+    ("approval_status", "VARCHAR(40) NOT NULL DEFAULT 'pending'", True),
+    ("eligibility_status", "VARCHAR(40) NOT NULL DEFAULT 'needs_verification'", True),
+    ("eligibility_details", "JSON NOT NULL DEFAULT '{}'", False),
+    ("resume_match_score", "FLOAT", False),
+    ("resume_match_details", "JSON NOT NULL DEFAULT '{}'", False),
+    ("cover_letter_draft", "TEXT NOT NULL DEFAULT ''", False),
+    ("preparation_package", "JSON NOT NULL DEFAULT '{}'", False),
+    ("documents_checklist", "JSON NOT NULL DEFAULT '[]'", False),
+    ("reminder_sent_offsets", "JSON NOT NULL DEFAULT '[]'", False),
+    ("is_mock", "BOOLEAN NOT NULL DEFAULT 0", False),
+)
+
+
 def ensure_m5_columns(engine: Engine) -> dict[str, object]:
     """Idempotently add Milestone 5 LinkedIn networking columns to `networking_history`."""
     added = _add_missing_columns(engine, "networking_history", _M5_NETWORKING_COLUMNS)
+    return {"added_columns": added}
+
+
+def ensure_m6_columns(engine: Engine) -> dict[str, object]:
+    """Idempotently add Milestone 6 application columns and status history table."""
+    from app.database.base import Base
+    import app.database.models  # noqa: F401
+
+    Base.metadata.create_all(bind=engine)
+    added = _add_missing_columns(engine, "applications", _M6_APPLICATION_COLUMNS)
     return {"added_columns": added}
 
 

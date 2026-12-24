@@ -28,6 +28,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.database.base import Base, TimestampMixin, new_id, utc_now
 
 APPLICATION_STATUSES: tuple[str, ...] = (
+    "Saved",
+    "Researching",
+    "Preparing",
+    "Ready for Review",
     "Discovered",
     "Under Review",
     "Shortlisted",
@@ -35,9 +39,11 @@ APPLICATION_STATUSES: tuple[str, ...] = (
     "Submitted",
     "Assessment",
     "Interview",
+    "Offer",
     "Selected",
     "Rejected",
     "Withdrawn",
+    "Expired",
 )
 
 VERIFICATION_STATUSES: tuple[str, ...] = (
@@ -437,6 +443,34 @@ class Application(Base, TimestampMixin):
     confirmation_details: Mapped[str] = mapped_column(Text, default="", nullable=False)
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    source_url: Mapped[str] = mapped_column(String(700), default="", nullable=False)
+    source_type: Mapped[str] = mapped_column(String(60), default="manual", nullable=False)
+    approval_status: Mapped[str] = mapped_column(String(40), default="pending", nullable=False)
+    eligibility_status: Mapped[str] = mapped_column(String(40), default="needs_verification", nullable=False)
+    eligibility_details: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    resume_match_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    resume_match_details: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    cover_letter_draft: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    preparation_package: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    documents_checklist: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    reminder_sent_offsets: Mapped[list[int]] = mapped_column(JSON, default=list, nullable=False)
+    is_mock: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+
+class ApplicationStatusHistory(Base):
+    """Immutable audit trail of every Application status transition."""
+
+    __tablename__ = "application_status_history"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("ash"))
+    application_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("applications.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    from_status: Mapped[str] = mapped_column(String(40), default="", nullable=False)
+    to_status: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+    changed_by: Mapped[str] = mapped_column(String(80), default="system", nullable=False)
+    reason: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
 
 
 class EmailRecord(Base, TimestampMixin):

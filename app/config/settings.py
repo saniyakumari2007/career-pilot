@@ -79,6 +79,9 @@ class Settings(BaseSettings):
     linkedin_message_max_chars: int = Field(default=1200, ge=200, le=5000)
     linkedin_followup_interval_days: int = Field(default=7, ge=1, le=90)
 
+    # Application Assistant (Milestone 6+)
+    application_reminder_days: str = "7,3,1,0"
+
     @property
     def is_sqlite(self) -> bool:
         return self.database_url.startswith("sqlite")

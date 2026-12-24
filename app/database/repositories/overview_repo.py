@@ -49,10 +49,10 @@ def get_dashboard_metrics(session: Session, relevance_threshold: float = 60.0) -
         "applications_total": _count(Application),
         "applications_submitted": _count(
             Application,
-            Application.status.in_(("Submitted", "Assessment", "Interview", "Selected")),
+            Application.status.in_(("Submitted", "Assessment", "Interview", "Offer", "Selected")),
         ),
         "interviews_received": _count(
-            Application, Application.status.in_(("Interview", "Selected"))
+            Application, Application.status.in_(("Interview", "Offer", "Selected"))
         ),
         "pending_approvals": _count(
             ApprovalRequest, ApprovalRequest.status == "pending"

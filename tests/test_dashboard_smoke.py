@@ -218,3 +218,52 @@ def test_linkedin_networking_page_renders_empty_and_populated(
     finally:
         dispose_engines()
         get_settings.cache_clear()
+
+
+def test_applications_page_renders_empty_and_populated(
+    tmp_path: Path, monkeypatch
+) -> None:
+    if str(PROJECT_ROOT) not in sys.path:
+        sys.path.insert(0, str(PROJECT_ROOT))
+
+    db_file = tmp_path / "dash_m6.db"
+    db_url = f"sqlite:///{db_file.as_posix()}"
+    monkeypatch.setenv("DATABASE_URL", db_url)
+
+    from app.config.settings import get_settings
+    from app.database.session import dispose_engines, init_db, session_scope
+    from app.services.application_assistant.pipeline import ApplicationAssistantEngine
+
+    get_settings.cache_clear()
+    init_db(database_url=db_url)
+
+    def _render_apps_page() -> None:
+        from app.config.settings import get_settings
+        from app.dashboard.pages.applications import render
+        from app.database.session import init_db
+
+        get_settings.cache_clear()
+        init_db()
+        render()
+
+    try:
+        at_empty = AppTest.from_function(_render_apps_page, default_timeout=15)
+        at_empty.run()
+        assert not at_empty.exception, f"Applications page (empty) raised: {at_empty.exception}"
+
+        with session_scope(db_url) as session:
+            ApplicationAssistantEngine().prepare_manual_application(
+                session,
+                company_name="Example AI",
+                position="GenAI Intern",
+                official_form_url="https://example.test/apply",
+                description="2-month Python LLM RAG internship in Noida for May-June 2027.",
+                is_mock=True,
+            )
+
+        at_pop = AppTest.from_function(_render_apps_page, default_timeout=15)
+        at_pop.run()
+        assert not at_pop.exception, f"Applications page (populated) raised: {at_pop.exception}"
+    finally:
+        dispose_engines()
+        get_settings.cache_clear()

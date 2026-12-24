@@ -4,7 +4,7 @@
 
 CAREER PILOT is a persistent, multi-agent personal career assistant built around a human-in-the-loop safety model. It is designed to help manage internship discovery, company research, networking preparation, application tracking, resume analysis, skill gap intelligence, and interview preparation.
 
-> **Current Stage:** Milestone 5 Complete (LinkedIn Networking & Professional Relationship Assistant)
+> **Current Stage:** Milestone 6 Complete (Intelligent Application Assistant: Eligibility, Resume Matching, Preparation, Deadline Monitoring & Tracking)
 
 ## Target User Profile (Editable via Dashboard)
 - **Degree / University:** B.Tech Computer Science Engineering, VIT-AP University
@@ -74,7 +74,8 @@ Live discovery fails explicitly without fabricating data when keys are missing. 
 
 ## Architecture Summary
 - **Configuration:** `app/config/settings.py` (Pydantic Settings, `.env` loading, secret masking) & `app/config/defaults.py`
-- **Database:** `app/database/` (SQLAlchemy 2.0, SQLite with WAL + `PRAGMA foreign_keys=ON`, clean PostgreSQL migration path via `DATABASE_URL`). Contains **19 tables** with idempotent additive migrations in `app/database/migrations.py` (`ensure_m3_columns`, `ensure_m3_phase6_tables`, `ensure_m4_columns`, `ensure_m5_columns` invoked automatically by `python main.py init-db`). Backups are stored in gitignored `data/backups/`.
+- **Database:** `app/database/` (SQLAlchemy 2.0, SQLite with WAL + `PRAGMA foreign_keys=ON`, clean PostgreSQL migration path via `DATABASE_URL`). Contains **20 tables** (`application_status_history` added in M6) with idempotent additive migrations in `app/database/migrations.py` (`ensure_m3_columns`, `ensure_m3_phase6_tables`, `ensure_m4_columns`, `ensure_m5_columns`, `ensure_m6_columns` invoked automatically by `python main.py init-db`). Backups are stored in gitignored `data/backups/`.
+- **Application Assistant (Milestone 6):** `app/services/application_assistant/` & `app/database/repositories/application_repo.py` — conservative eligibility verification (`Eligible` / `Ineligible` / `Needs Verification`), resume-to-opportunity matching, grounded cover letter & form field preparation, document checklist, `Asia/Kolkata` deadline monitoring (`APPLICATION_REMINDER_DAYS=7,3,1,0`), and explicit approval/manual-submission safeguards.
 - **LinkedIn Networking (Milestone 5):** `app/services/linkedin_networking/` & `app/database/repositories/networking_repo.py` — compliance-first public contact discovery (no LinkedIn scraping/login/CAPTCHA bypass), deterministic 0–100 relevance scoring (never rewards seniority alone), grounded message drafting (configurable `LINKEDIN_CONNECTION_NOTE_MAX_CHARS=300` & `LINKEDIN_MESSAGE_MAX_CHARS=1200`), and manual-send/follow-up tracking (`LINKEDIN_FOLLOWUP_INTERVAL_DAYS=7`).
 - **Logging & Reports:** `app/logging_system/` (rotating file logger with secret redaction, `ActivityLogger`, factual Daily/Weekly/Monthly reports persisted in SQLite).
 - **Dashboard:** `app/dashboard/` (13-page Streamlit multipage SaaS UI using `st.navigation`).
