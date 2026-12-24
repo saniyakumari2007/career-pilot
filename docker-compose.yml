@@ -1,0 +1,51 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-career_pilot}
+      POSTGRES_USER: ${POSTGRES_USER:-career_pilot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_env}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-career_pilot} -d ${POSTGRES_DB:-career_pilot}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  dashboard:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-career_pilot}:${POSTGRES_PASSWORD:-change_me_in_env}@postgres:5432/${POSTGRES_DB:-career_pilot}
+    ports:
+      - "8501:8501"
+    volumes:
+      - career_pilot_data:/app/data
+      - career_pilot_logs:/app/logs
+
+  worker:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-career_pilot}:${POSTGRES_PASSWORD:-change_me_in_env}@postgres:5432/${POSTGRES_DB:-career_pilot}
+    command: ["python", "worker.py"]
+    volumes:
+      - career_pilot_data:/app/data
+      - career_pilot_logs:/app/logs
+
+volumes:
+  pg_data:
+  career_pilot_data:
+  career_pilot_logs:

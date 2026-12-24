@@ -1,0 +1,15 @@
+.git/
+.venv/
+venv/
+.env
+.env.local
+.secrets/
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/backups/
+data/resumes/
+logs/
+__pycache__/
+.pytest_cache/
+*.pyc

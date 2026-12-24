@@ -33,12 +33,40 @@ from app.dashboard.pages import (  # noqa: E402
 from app.dashboard.theme import inject_theme  # noqa: E402
 from app.database.repositories.activity_repo import get_system_flag  # noqa: E402
 from app.database.session import init_db, session_scope  # noqa: E402
+from app.utils.auth import verify_password  # noqa: E402
 
 
 def _bootstrap() -> None:
     """Idempotently verify schema and seed default profile on first page run."""
     cfg = get_settings()
     init_db(cfg)
+
+
+def _check_dashboard_auth() -> bool:
+    """Enforce password login when DASHBOARD_AUTH_ENABLED=true."""
+    cfg = get_settings()
+    if not cfg.dashboard_auth_enabled:
+        return True
+    if st.session_state.get("cp_authenticated") is True:
+        return True
+
+    st.title("CAREER PILOT — Sign In")
+    st.caption("Private deployment authentication is enabled.")
+    if not cfg.dashboard_password_hash:
+        st.error("DASHBOARD_AUTH_ENABLED is true, but DASHBOARD_PASSWORD_HASH is not configured.")
+        return False
+
+    with st.form("cp_login_form"):
+        username = st.text_input("Username")
+        password = st.text_input("Password", type="password")
+        submitted = st.form_submit_button("Sign In", type="primary")
+        if submitted:
+            if username.strip() == cfg.dashboard_username and verify_password(password, cfg.dashboard_password_hash):
+                st.session_state["cp_authenticated"] = True
+                st.rerun()
+            else:
+                st.error("Invalid username or password.")
+    return False
 
 
 def main() -> None:
@@ -49,6 +77,8 @@ def main() -> None:
     )
     _bootstrap()
     inject_theme()
+    if not _check_dashboard_auth():
+        return
 
     with session_scope() as session:
         paused = get_system_flag(session, "system_paused", "false").lower() == "true"
@@ -56,7 +86,7 @@ def main() -> None:
     with st.sidebar:
         st.markdown('<div class="cp-sidebar-brand">CAREER PILOT</div>', unsafe_allow_html=True)
         st.markdown(
-            '<div class="cp-sidebar-meta">Autonomous Career System · Milestone 9</div>',
+            '<div class="cp-sidebar-meta">Autonomous Career System · Production Ready (M10)</div>',
             unsafe_allow_html=True,
         )
         pill_class = "cp-badge-paused" if paused else "cp-badge-active"
@@ -66,6 +96,10 @@ def main() -> None:
             unsafe_allow_html=True,
         )
         st.divider()
+        if get_settings().dashboard_auth_enabled and st.session_state.get("cp_authenticated"):
+            if st.button("Sign Out", key="cp_logout_btn"):
+                st.session_state["cp_authenticated"] = False
+                st.rerun()
 
     nav = st.navigation(
         {

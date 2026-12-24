@@ -90,6 +90,15 @@ class Settings(BaseSettings):
     workflow_timeout_sec: int = Field(default=300, ge=30, le=3600)
     daily_workflow_execution_limit: int = Field(default=10, ge=1, le=100)
 
+    # Security, Free-Tier Quotas & Backups (Milestone 10)
+    dashboard_auth_enabled: bool = False
+    dashboard_username: str = "admin"
+    dashboard_password_hash: str = ""
+    max_upload_mb: int = Field(default=10, ge=1, le=50)
+    tavily_monthly_quota: int = Field(default=1000, ge=10, le=100000)
+    nvidia_daily_call_limit: int = Field(default=200, ge=5, le=10000)
+    backup_retention_count: int = Field(default=7, ge=1, le=90)
+
     @property
     def is_sqlite(self) -> bool:
         return self.database_url.startswith("sqlite")

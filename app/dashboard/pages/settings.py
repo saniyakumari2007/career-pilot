@@ -10,6 +10,8 @@ from app.database.repositories.activity_repo import get_system_flag, set_system_
 from app.database.repositories.profile_repo import get_profile, update_profile
 from app.database.session import session_scope
 from app.logging_system.activity_logger import ActivityLogger
+from app.services.backup_service import create_verified_backup, list_backups
+from app.services.health_service import collect_system_health
 
 
 def _parse_lines(text: str) -> list[str]:
@@ -29,8 +31,8 @@ def render() -> None:
         badge_kind="paused" if paused else "active",
     )
 
-    tab_profile, tab_safety, tab_config = st.tabs(
-        ["User Profile & Preferences", "Safety & Pause Control", "Environment & Integrations"]
+    tab_profile, tab_safety, tab_config, tab_health = st.tabs(
+        ["User Profile & Preferences", "Safety & Pause Control", "Environment & Integrations", "Backups & System Health"]
     )
 
     with tab_profile:
@@ -143,3 +145,42 @@ def render() -> None:
         st.subheader("Configuration Snapshot (Secrets Masked)")
         st.caption("Edit API keys inside `.env` (never committed to Git). Raw credentials are never displayed.")
         st.json(settings.safe_summary())
+
+    with tab_health:
+        st.subheader("System Health, Quotas & Database Backups")
+        with session_scope() as session:
+            health = collect_system_health(session, settings=settings)
+
+        for note in health["notifications"]:
+            lvl = note["level"]
+            if lvl == "error":
+                st.error(note["message"])
+            elif lvl == "warning":
+                st.warning(note["message"])
+            else:
+                st.info(note["message"])
+
+        st.json(
+            {
+                "database_ok": health["database_ok"],
+                "database_backend": health["database_backend"],
+                "scheduler_running": health["scheduler_running"],
+                "credentials": health["credentials"],
+                "quotas": health["quotas"],
+                "backup_count": health["backup_count"],
+                "latest_backup": health["latest_backup"],
+            }
+        )
+
+        if settings.is_sqlite:
+            if st.button("Create Verified SQLite Backup", key="set_create_bk"):
+                try:
+                    res = create_verified_backup(settings=settings, label="manual")
+                    st.success(f"Backup created & verified: {res['backup_path']} ({res['size_bytes']} bytes)")
+                except Exception as exc:
+                    st.error(f"Backup failed: {exc}")
+            backups = list_backups(settings=settings)
+            if backups:
+                st.write("**Existing Verified Backups (gitignored `data/backups/`)**")
+                for bk in backups:
+                    st.write(f"- `{bk.name}` ({bk.stat().st_size} bytes)")

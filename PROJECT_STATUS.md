@@ -14,11 +14,11 @@ Last Updated: 2026-12-24
 | **M6: Applications, Resume & Skill Gap** | Complete (M6 + M7) | M6 `ApplicationAssistantEngine` + M7 `ResumeIntelligenceEngine` (`pypdf` parsing, versioning, quality & heuristic ATS, M6 reassessment preserving `ResumeAnalysisHistory`) and `SkillGapEngine` (evidence-based classification & learning roadmap); **21 tables**, **119/119 tests passing** |
 | **M7: Interview Prep & Market Intelligence** | Complete (M8) | `InterviewPrepEngine` (9-category grounded questions, 13-topic Java DSA catalog, 6-criteria text mock evaluation, realistic prep roadmaps) & `MarketIntelligenceEngine` (sample-size-aware weekly/monthly reports, evidence-backed recommendations); **27 tables**, **124/124 tests passing** |
 | **M8: LangGraph & Background Scheduler** | Complete (M9) | `CareerManagerGraph` (`langgraph.graph.StateGraph` coordinating all existing M2–M8 agents, durable checkpoints, conditional routing, pause/resume/cancel/retry, approval gating), `CareerPilotScheduler` (`APScheduler` singleton in `Asia/Kolkata` with 7 jobs), CLI (`workflow-run`, `workflow-history`, `workflow-retry`, `scheduler-*`), and Career Manager dashboard; **31 tables**, **129/129 tests passing** |
-| **M9: Full QA, Security & Cloud Prep** | Pending (Next) | End-to-end hardening, security audit, Docker/PostgreSQL deployment guide |
+| **M9: Full QA, Security & Cloud Prep** | Complete (M10) | PBKDF2 dashboard auth gate, PDF upload/traversal guard (`validate_pdf_upload`), free-tier API quota tracker, verified SQLite backup/restore with retention, centralized `collect_system_health()`, standalone `worker.py`, `Dockerfile` + `docker-compose.yml` (Postgres + Dashboard + Worker), 6 operational/security/deployment guides, and **135/135 tests passing** |
 
-## Live Verification Snapshot (Milestone 9 Complete)
-- Database tables verified: **31 / 31** (`workflow_executions`, `workflow_node_executions`, `scheduler_jobs`, `scheduler_execution_history` added; `PRAGMA integrity_check`: `ok`)
-- Automated tests: **129 / 129 passed** (124 existing + 5 new M9 LangGraph, APScheduler, migration, and dashboard tests)
-- Dashboard pages active: **15 / 15** (all workspace, outreach, career growth, and system pages active)
+## Live Verification Snapshot (Milestone 10 Complete — Final Planned Milestone)
+- Database tables verified: **31 / 31** (`PRAGMA integrity_check`: `ok`)
+- Automated tests: **135 / 135 passed** (129 existing + 6 new M10 security, quota, backup/restore, worker, health, and E2E tests)
+- Dashboard pages active: **15 / 15** (with optional PBKDF2 auth & Backups/System Health tab)
 - Live external API status: **Tavily/NVIDIA/Gmail live endpoints not yet tested against real credentials** (`.secrets/` and `.env` absent; mocked/offline responses used)
-- Next milestone: **Full QA, Security Audit & Cloud/Docker Deployment Prep**
+- Cloud deployment status: **Docker & Compose artifacts prepared (`Dockerfile`, `docker-compose.yml`, `worker.py`)**; requires user-provisioned host & `.env` credentials to deploy externally

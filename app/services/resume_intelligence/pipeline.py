@@ -30,6 +30,7 @@ from app.services.resume_intelligence.schemas import (
     ResumeComparisonResult,
     ResumeQualityReport,
 )
+from app.utils.upload_guard import validate_pdf_upload
 
 
 class ResumeIntelligenceEngine:
@@ -57,9 +58,13 @@ class ResumeIntelligenceEngine:
         save_dir: Path | None = None,
     ) -> ResumeVersion:
         """Persist uploaded PDF safely in gitignored data/resumes/, parse, and analyze it."""
+        safe_stem = validate_pdf_upload(
+            filename=original_filename,
+            data=pdf_bytes,
+            max_mb=self._settings.max_upload_mb,
+        )
         resumes_dir = save_dir or (self._settings.data_dir / "resumes")
         resumes_dir.mkdir(parents=True, exist_ok=True)
-        safe_stem = "".join(c for c in Path(original_filename).stem if c.isalnum() or c in "-_")[:40] or "resume"
         dest_path = resumes_dir / f"{safe_stem}_{uuid.uuid4().hex[:8]}.pdf"
         dest_path.write_bytes(pdf_bytes)
 

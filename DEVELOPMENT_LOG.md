@@ -255,6 +255,20 @@
 - CLI `init-db` (2x), `status`, `report`, and `PRAGMA integrity_check` (`ok`): **21 tables** (`resume_analysis_history` added; `resume_versions` & `skills` extended).
 - Live Streamlit `/_stcore/health`: **HTTP 200 `ok`**.
 
+## 2026-12-24 — Milestone 10: Production Readiness, Security, Cloud Deployment & E2E Validation
+
+### Completed
+- Added PBKDF2-HMAC-SHA256 authentication (`app/utils/auth.py`) and optional login gate in `app/dashboard/main.py` (`DASHBOARD_AUTH_ENABLED`, `DASHBOARD_USERNAME`, `DASHBOARD_PASSWORD_HASH`).
+- Added PDF upload validation & path-traversal guard (`app/utils/upload_guard.py`) wired into `ResumeIntelligenceEngine.upload_and_parse_pdf()`.
+- Added free-tier API usage & quota protection (`app/services/quota_tracker.py`), verified SQLite backup/restore with retention (`app/services/backup_service.py`), and centralized `collect_system_health()` (`app/services/health_service.py`) integrated into `app/dashboard/pages/settings.py`.
+- Added standalone background worker `worker.py` and Docker/Compose deployment artifacts (`Dockerfile`, `docker-compose.yml`, `.dockerignore`).
+- Created 6 guides: `DEPLOYMENT_GUIDE.md`, `SECURITY_AND_PRIVACY.md`, `API_SETUP_GUIDE.md`, `BACKUP_AND_RECOVERY.md`, `OPERATIONS_GUIDE.md`, `COST_AND_FREE_TIER_GUIDE.md`.
+- Added 6 M10 tests (`tests/test_m10_production_and_e2e.py`) covering auth, upload guard, quota limits, backup/restore, standalone worker, system health, and full M1–M10 E2E pipeline.
+
+### Verification Results
+- Full Pytest suite: **135 passed, 0 failed, 0 skipped** (32.05s).
+- `PRAGMA integrity_check`: `ok` across **31 tables**; Live Streamlit `/_stcore/health`: **HTTP 200 `ok`**.
+
 ## 2026-12-24 — Milestone 9: LangGraph Multi-Agent Orchestration & Background Scheduler
 
 ### Completed
@@ -269,6 +283,20 @@
 - Full Pytest suite: **129 passed, 0 failed, 0 skipped** (26.34s).
 - CLI `init-db` (2x), `status`, `scheduler-status`, `scheduler-start --seconds 1`, `workflow-run monthly`, `workflow-history`, and `PRAGMA integrity_check` (`ok`): **31 tables**.
 - Live Streamlit `/_stcore/health`: **HTTP 200 `ok`**.
+
+## 2026-12-24 — Milestone 10: Production Readiness, Security, Cloud Deployment & E2E Validation
+
+### Completed
+- Added PBKDF2-HMAC-SHA256 authentication (`app/utils/auth.py`) and optional login gate in `app/dashboard/main.py` (`DASHBOARD_AUTH_ENABLED`, `DASHBOARD_USERNAME`, `DASHBOARD_PASSWORD_HASH`).
+- Added PDF upload validation & path-traversal guard (`app/utils/upload_guard.py`) wired into `ResumeIntelligenceEngine.upload_and_parse_pdf()`.
+- Added free-tier API usage & quota protection (`app/services/quota_tracker.py`), verified SQLite backup/restore with retention (`app/services/backup_service.py`), and centralized `collect_system_health()` (`app/services/health_service.py`) integrated into `app/dashboard/pages/settings.py`.
+- Added standalone background worker `worker.py` and Docker/Compose deployment artifacts (`Dockerfile`, `docker-compose.yml`, `.dockerignore`).
+- Created 6 guides: `DEPLOYMENT_GUIDE.md`, `SECURITY_AND_PRIVACY.md`, `API_SETUP_GUIDE.md`, `BACKUP_AND_RECOVERY.md`, `OPERATIONS_GUIDE.md`, `COST_AND_FREE_TIER_GUIDE.md`.
+- Added 6 M10 tests (`tests/test_m10_production_and_e2e.py`) covering auth, upload guard, quota limits, backup/restore, standalone worker, system health, and full M1–M10 E2E pipeline.
+
+### Verification Results
+- Full Pytest suite: **135 passed, 0 failed, 0 skipped** (32.05s).
+- `PRAGMA integrity_check`: `ok` across **31 tables**; Live Streamlit `/_stcore/health`: **HTTP 200 `ok`**.
 
 ## 2026-12-24 — Milestone 8: Interview Preparation & Career Market Intelligence
 
@@ -289,6 +317,20 @@
 - CLI `init-db` (2x), `status`, `report`, and `PRAGMA integrity_check` (`ok`): **27 tables**.
 - Live Streamlit `/_stcore/health`: **HTTP 200 `ok`**.
 
+## 2026-12-24 — Milestone 10: Production Readiness, Security, Cloud Deployment & E2E Validation
+
+### Completed
+- Added PBKDF2-HMAC-SHA256 authentication (`app/utils/auth.py`) and optional login gate in `app/dashboard/main.py` (`DASHBOARD_AUTH_ENABLED`, `DASHBOARD_USERNAME`, `DASHBOARD_PASSWORD_HASH`).
+- Added PDF upload validation & path-traversal guard (`app/utils/upload_guard.py`) wired into `ResumeIntelligenceEngine.upload_and_parse_pdf()`.
+- Added free-tier API usage & quota protection (`app/services/quota_tracker.py`), verified SQLite backup/restore with retention (`app/services/backup_service.py`), and centralized `collect_system_health()` (`app/services/health_service.py`) integrated into `app/dashboard/pages/settings.py`.
+- Added standalone background worker `worker.py` and Docker/Compose deployment artifacts (`Dockerfile`, `docker-compose.yml`, `.dockerignore`).
+- Created 6 guides: `DEPLOYMENT_GUIDE.md`, `SECURITY_AND_PRIVACY.md`, `API_SETUP_GUIDE.md`, `BACKUP_AND_RECOVERY.md`, `OPERATIONS_GUIDE.md`, `COST_AND_FREE_TIER_GUIDE.md`.
+- Added 6 M10 tests (`tests/test_m10_production_and_e2e.py`) covering auth, upload guard, quota limits, backup/restore, standalone worker, system health, and full M1–M10 E2E pipeline.
+
+### Verification Results
+- Full Pytest suite: **135 passed, 0 failed, 0 skipped** (32.05s).
+- `PRAGMA integrity_check`: `ok` across **31 tables**; Live Streamlit `/_stcore/health`: **HTTP 200 `ok`**.
+
 ## 2026-12-24 — Milestone 9: LangGraph Multi-Agent Orchestration & Background Scheduler
 
 ### Completed
@@ -303,3 +345,17 @@
 - Full Pytest suite: **129 passed, 0 failed, 0 skipped** (26.34s).
 - CLI `init-db` (2x), `status`, `scheduler-status`, `scheduler-start --seconds 1`, `workflow-run monthly`, `workflow-history`, and `PRAGMA integrity_check` (`ok`): **31 tables**.
 - Live Streamlit `/_stcore/health`: **HTTP 200 `ok`**.
+
+## 2026-12-24 — Milestone 10: Production Readiness, Security, Cloud Deployment & E2E Validation
+
+### Completed
+- Added PBKDF2-HMAC-SHA256 authentication (`app/utils/auth.py`) and optional login gate in `app/dashboard/main.py` (`DASHBOARD_AUTH_ENABLED`, `DASHBOARD_USERNAME`, `DASHBOARD_PASSWORD_HASH`).
+- Added PDF upload validation & path-traversal guard (`app/utils/upload_guard.py`) wired into `ResumeIntelligenceEngine.upload_and_parse_pdf()`.
+- Added free-tier API usage & quota protection (`app/services/quota_tracker.py`), verified SQLite backup/restore with retention (`app/services/backup_service.py`), and centralized `collect_system_health()` (`app/services/health_service.py`) integrated into `app/dashboard/pages/settings.py`.
+- Added standalone background worker `worker.py` and Docker/Compose deployment artifacts (`Dockerfile`, `docker-compose.yml`, `.dockerignore`).
+- Created 6 guides: `DEPLOYMENT_GUIDE.md`, `SECURITY_AND_PRIVACY.md`, `API_SETUP_GUIDE.md`, `BACKUP_AND_RECOVERY.md`, `OPERATIONS_GUIDE.md`, `COST_AND_FREE_TIER_GUIDE.md`.
+- Added 6 M10 tests (`tests/test_m10_production_and_e2e.py`) covering auth, upload guard, quota limits, backup/restore, standalone worker, system health, and full M1–M10 E2E pipeline.
+
+### Verification Results
+- Full Pytest suite: **135 passed, 0 failed, 0 skipped** (32.05s).
+- `PRAGMA integrity_check`: `ok` across **31 tables**; Live Streamlit `/_stcore/health`: **HTTP 200 `ok`**.

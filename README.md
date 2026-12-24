@@ -4,7 +4,7 @@
 
 CAREER PILOT is a persistent, multi-agent personal career assistant built around a human-in-the-loop safety model. It is designed to help manage internship discovery, company research, networking preparation, application tracking, resume analysis, skill gap intelligence, and interview preparation.
 
-> **Current Stage:** Milestone 9 Complete (LangGraph Multi-Agent Orchestration, APScheduler Background Jobs & Career Manager)
+> **Current Stage:** Milestone 10 Complete — Production Readiness, Security, Docker/PostgreSQL Deployment & End-to-End Validation
 
 ## Target User Profile (Editable via Dashboard)
 - **Degree / University:** B.Tech Computer Science Engineering, VIT-AP University
@@ -98,3 +98,9 @@ User Dashboard -> Career Manager -> LangGraph StateGraph -> Existing Agents (M2-
 ## Documentation
 - [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) — Chronological engineering log
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) — Live milestone checklist & remaining work
+- [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) — Local & Docker Compose (PostgreSQL + Dashboard + Worker) deployment
+- [SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md) — Data boundaries, auth & upload protections
+- [API_SETUP_GUIDE.md](API_SETUP_GUIDE.md) — Tavily, NVIDIA & Gmail OAuth 2.0 setup
+- [BACKUP_AND_RECOVERY.md](BACKUP_AND_RECOVERY.md) — Verified SQLite & PostgreSQL backup/restore
+- [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md) — Daily CLI, workflow & worker operations
+- [COST_AND_FREE_TIER_GUIDE.md](COST_AND_FREE_TIER_GUIDE.md) — ₹0 local-first & free-tier quota guardrails
