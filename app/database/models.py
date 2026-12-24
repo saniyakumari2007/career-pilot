@@ -535,6 +535,39 @@ class ResumeVersion(Base, TimestampMixin):
     suggestions: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
     approval_status: Mapped[str] = mapped_column(String(40), default="pending", nullable=False)
     is_base: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
+    is_archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    page_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    parse_status: Mapped[str] = mapped_column(String(40), default="pending", nullable=False)
+    parse_warnings: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    extracted_sections: Mapped[dict[str, str]] = mapped_column(JSON, default=dict, nullable=False)
+    extracted_certifications: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    extracted_achievements: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    quality_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    quality_report: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    ats_report: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+
+
+class ResumeAnalysisHistory(Base):
+    """Preserved historical quality, ATS, and opportunity-match assessments for resumes."""
+
+    __tablename__ = "resume_analysis_history"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("rah"))
+    resume_version_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("resume_versions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    opportunity_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("opportunities.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    application_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("applications.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    analysis_type: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+    score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    details: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
 
 
 class Skill(Base, TimestampMixin):
@@ -550,6 +583,11 @@ class Skill(Base, TimestampMixin):
     demand_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     priority: Mapped[str] = mapped_column(String(20), default="medium", nullable=False)
     learning_recommendation: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    evidence_status: Mapped[str] = mapped_column(String(40), default="missing", nullable=False)
+    learning_status: Mapped[str] = mapped_column(String(40), default="not_started", nullable=False)
+    evidence_notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    priority_score: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    roadmap_details: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
 
 
 class Task(Base, TimestampMixin):

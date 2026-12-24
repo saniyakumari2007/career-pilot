@@ -267,3 +267,68 @@ def test_applications_page_renders_empty_and_populated(
     finally:
         dispose_engines()
         get_settings.cache_clear()
+
+
+def test_resume_and_skill_gap_pages_render_empty_and_populated(
+    tmp_path: Path, monkeypatch
+) -> None:
+    if str(PROJECT_ROOT) not in sys.path:
+        sys.path.insert(0, str(PROJECT_ROOT))
+
+    db_file = tmp_path / "dash_m7.db"
+    db_url = f"sqlite:///{db_file.as_posix()}"
+    monkeypatch.setenv("DATABASE_URL", db_url)
+
+    from app.config.settings import get_settings
+    from app.database.repositories.resume_repo import create_resume_version
+    from app.database.session import dispose_engines, init_db, session_scope
+    from app.services.resume_intelligence.pipeline import ResumeIntelligenceEngine
+    from app.services.skill_gap.analyzer import SkillGapEngine
+
+    get_settings.cache_clear()
+    init_db(database_url=db_url)
+
+    def _render_resume_page() -> None:
+        from app.config.settings import get_settings
+        from app.dashboard.pages.resume_intelligence import render
+        from app.database.session import init_db
+
+        get_settings.cache_clear()
+        init_db()
+        render()
+
+    def _render_skill_gap_page() -> None:
+        from app.config.settings import get_settings
+        from app.dashboard.pages.skill_gap import render
+        from app.database.session import init_db
+
+        get_settings.cache_clear()
+        init_db()
+        render()
+
+    try:
+        for fn, name in ((_render_resume_page, "Resume"), (_render_skill_gap_page, "SkillGap")):
+            at_e = AppTest.from_function(fn, default_timeout=15)
+            at_e.run()
+            assert not at_e.exception, f"{name} page (empty) raised: {at_e.exception}"
+
+        with session_scope(db_url) as session:
+            row = create_resume_version(
+                session,
+                version_label="v1-smoke",
+                extracted_text="Education\nB.Tech CSE VIT-AP\nSkills\nPython, RAG\nProjects\nBuilt GENESIS RAG system.",
+                extracted_skills=["Python", "RAG"],
+                extracted_projects=["Built GENESIS RAG system."],
+                parse_status="manual",
+                set_active=True,
+            )
+            ResumeIntelligenceEngine().run_analysis(session, row.id)
+            SkillGapEngine().run_analysis(session, persist=True)
+
+        for fn, name in ((_render_resume_page, "Resume"), (_render_skill_gap_page, "SkillGap")):
+            at_p = AppTest.from_function(fn, default_timeout=15)
+            at_p.run()
+            assert not at_p.exception, f"{name} page (populated) raised: {at_p.exception}"
+    finally:
+        dispose_engines()
+        get_settings.cache_clear()

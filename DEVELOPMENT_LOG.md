@@ -235,3 +235,22 @@
 - Full Pytest suite: **114 passed, 0 failed, 0 skipped** (9.86s).
 - CLI `init-db` (2x), `status`, `report`, and `PRAGMA integrity_check` (`ok`): **20 tables** (`application_status_history` added; `applications` extended).
 - Note: Live external API calls (Tavily/NVIDIA/Gmail) remain untested against real credentials (`.env` absent; offline/mocked fixtures used).
+
+## 2026-12-24 — Milestone 7: Resume Intelligence & Skill Gap Analysis
+
+### Completed
+- Installed `pypdf 7.4.2` in `.venv` and added `pypdf>=5.0,<8.0` to `requirements.txt`.
+- Extended `ResumeVersion` and `Skill` in `app/database/models.py`, added `ResumeAnalysisHistory` (`resume_analysis_history` table, bringing schema to **21 tables**), and added idempotent `ensure_m7_columns(engine)` in `app/database/migrations.py` wired into `init_db()`.
+- Implemented `app/database/repositories/resume_repo.py` and `app/database/repositories/skill_repo.py` (enforcing user-provided evidence before marking any skill `demonstrated`).
+- Implemented `app/services/resume_intelligence/`:
+  - `pdf_parser.py` — Multi-page `pypdf` extraction, scanned/empty PDF detection, invalid PDF handling, and structured section extraction (`education`, `skills`, `projects`, `experience`, `certifications`, `achievements`).
+  - `analyzer.py` — 10-dimension `analyze_resume_quality()` (separate from job suitability) and transparent heuristic `analyze_ats_compatibility()` with explicit disclaimer.
+  - `pipeline.py` — `ResumeIntelligenceEngine` (safe storage in gitignored `data/resumes/`, version comparison, manual correction, and M6 `reassess_application_with_resume()` preserving historical assessments).
+- Implemented `app/services/skill_gap/` (`schemas.py`, `analyzer.py`): `SkillGapEngine` classifying skills (`demonstrated`, `listed_not_demonstrated`, `partially_aligned`, `missing`, `needs_verification`) across discovered opportunities and active resume, plus prioritized learning roadmaps.
+- Built full `app/dashboard/pages/resume_intelligence.py` and `app/dashboard/pages/skill_gap.py`, updated `app/dashboard/main.py` subtitle to `Milestone 7`, and marked `resume_intelligence` and `skill_gap_analysis` as `Active (M7)` in `app/agents/registry.py`.
+- Added 5 tests in `tests/test_resume_and_skill_gap.py` and `tests/test_dashboard_smoke.py`.
+
+### Verification Results
+- Full Pytest suite: **119 passed, 0 failed, 0 skipped** (25.11s).
+- CLI `init-db` (2x), `status`, `report`, and `PRAGMA integrity_check` (`ok`): **21 tables** (`resume_analysis_history` added; `resume_versions` & `skills` extended).
+- Live Streamlit `/_stcore/health`: **HTTP 200 `ok`**.

@@ -165,6 +165,29 @@ def ensure_m5_columns(engine: Engine) -> dict[str, object]:
     return {"added_columns": added}
 
 
+_M7_RESUME_COLUMNS: tuple[tuple[str, str, bool], ...] = (
+    ("is_active", "BOOLEAN NOT NULL DEFAULT 0", True),
+    ("is_archived", "BOOLEAN NOT NULL DEFAULT 0", False),
+    ("page_count", "INTEGER NOT NULL DEFAULT 0", False),
+    ("parse_status", "VARCHAR(40) NOT NULL DEFAULT 'pending'", False),
+    ("parse_warnings", "JSON NOT NULL DEFAULT '[]'", False),
+    ("extracted_sections", "JSON NOT NULL DEFAULT '{}'", False),
+    ("extracted_certifications", "JSON NOT NULL DEFAULT '[]'", False),
+    ("extracted_achievements", "JSON NOT NULL DEFAULT '[]'", False),
+    ("quality_score", "FLOAT", False),
+    ("quality_report", "JSON NOT NULL DEFAULT '{}'", False),
+    ("ats_report", "JSON NOT NULL DEFAULT '{}'", False),
+)
+
+_M7_SKILL_COLUMNS: tuple[tuple[str, str, bool], ...] = (
+    ("evidence_status", "VARCHAR(40) NOT NULL DEFAULT 'missing'", False),
+    ("learning_status", "VARCHAR(40) NOT NULL DEFAULT 'not_started'", False),
+    ("evidence_notes", "TEXT NOT NULL DEFAULT ''", False),
+    ("priority_score", "FLOAT NOT NULL DEFAULT 0.0", False),
+    ("roadmap_details", "JSON NOT NULL DEFAULT '{}'", False),
+)
+
+
 def ensure_m6_columns(engine: Engine) -> dict[str, object]:
     """Idempotently add Milestone 6 application columns and status history table."""
     from app.database.base import Base
@@ -173,6 +196,17 @@ def ensure_m6_columns(engine: Engine) -> dict[str, object]:
     Base.metadata.create_all(bind=engine)
     added = _add_missing_columns(engine, "applications", _M6_APPLICATION_COLUMNS)
     return {"added_columns": added}
+
+
+def ensure_m7_columns(engine: Engine) -> dict[str, object]:
+    """Idempotently add Milestone 7 resume/skill columns and resume_analysis_history table."""
+    from app.database.base import Base
+    import app.database.models  # noqa: F401
+
+    Base.metadata.create_all(bind=engine)
+    added_res = _add_missing_columns(engine, "resume_versions", _M7_RESUME_COLUMNS)
+    added_skl = _add_missing_columns(engine, "skills", _M7_SKILL_COLUMNS)
+    return {"added_resume_columns": added_res, "added_skill_columns": added_skl}
 
 
 def backup_sqlite_database(source_path: Path, backup_path: Path) -> Path:

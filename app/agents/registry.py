@@ -73,15 +73,17 @@ AGENT_REGISTRY: tuple[AgentDefinition, ...] = (
     AgentDefinition(
         key="resume_intelligence",
         name="Resume Intelligence Agent",
-        milestone="M6",
+        milestone="M7",
         responsibility="Parses PDF resumes, runs ATS checks, suggests grounded edits, and versions drafts.",
         requires_approval=True,
+        status="Active (M7)",
     ),
     AgentDefinition(
         key="skill_gap_analysis",
         name="Skill Gap Analysis Agent",
-        milestone="M6",
+        milestone="M7",
         responsibility="Aggregates market skill demand across opportunities and recommends learning priorities.",
+        status="Active (M7)",
     ),
     AgentDefinition(
         key="interview_preparation",
