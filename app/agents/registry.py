@@ -88,13 +88,15 @@ AGENT_REGISTRY: tuple[AgentDefinition, ...] = (
     AgentDefinition(
         key="interview_preparation",
         name="Interview Preparation Agent",
-        milestone="M7",
+        milestone="M8",
         responsibility="Generates role-specific Python, DSA, GenAI, and project questions with mock tracking.",
+        status="Active (M8)",
     ),
     AgentDefinition(
         key="career_market_intelligence",
         name="Career Market Intelligence Agent",
-        milestone="M7",
+        milestone="M8",
         responsibility="Tracks emerging AI roles, hiring programmes, and writes monthly market reports.",
+        status="Active (M8)",
     ),
 )

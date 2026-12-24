@@ -20,6 +20,7 @@ from app.dashboard.pages import (  # noqa: E402
     email_drafts,
     interview_prep,
     linkedin_networking,
+    market_intelligence,
     opportunities,
     overview,
     recruiters,
@@ -54,7 +55,7 @@ def main() -> None:
     with st.sidebar:
         st.markdown('<div class="cp-sidebar-brand">CAREER PILOT</div>', unsafe_allow_html=True)
         st.markdown(
-            '<div class="cp-sidebar-meta">Autonomous Career System · Milestone 7</div>',
+            '<div class="cp-sidebar-meta">Autonomous Career System · Milestone 8</div>',
             unsafe_allow_html=True,
         )
         pill_class = "cp-badge-paused" if paused else "cp-badge-active"
@@ -82,6 +83,7 @@ def main() -> None:
                 st.Page(resume_intelligence.render, title="Resume Intelligence", url_path="resume"),
                 st.Page(skill_gap.render, title="Skill Gap Analysis", url_path="skill-gap"),
                 st.Page(interview_prep.render, title="Interview Preparation", url_path="interviews"),
+                st.Page(market_intelligence.render, title="Market Intelligence", url_path="market-intelligence"),
             ],
             "System": [
                 st.Page(activity_history.render, title="Activity History", url_path="activity"),

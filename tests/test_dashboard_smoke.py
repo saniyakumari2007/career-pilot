@@ -332,3 +332,70 @@ def test_resume_and_skill_gap_pages_render_empty_and_populated(
     finally:
         dispose_engines()
         get_settings.cache_clear()
+
+
+def test_interview_and_market_pages_render_empty_and_populated(
+    tmp_path: Path, monkeypatch
+) -> None:
+    if str(PROJECT_ROOT) not in sys.path:
+        sys.path.insert(0, str(PROJECT_ROOT))
+
+    db_file = tmp_path / "dash_m8.db"
+    db_url = f"sqlite:///{db_file.as_posix()}"
+    monkeypatch.setenv("DATABASE_URL", db_url)
+
+    from app.config.settings import get_settings
+    from app.database.models import Opportunity
+    from app.database.session import dispose_engines, init_db, session_scope
+    from app.services.interview_prep.pipeline import InterviewPrepEngine
+    from app.services.market_intelligence.analyzer import MarketIntelligenceEngine
+    from app.utils.security import compute_dedup_key
+
+    get_settings.cache_clear()
+    init_db(database_url=db_url)
+
+    def _render_iv_page() -> None:
+        from app.config.settings import get_settings
+        from app.dashboard.pages.interview_prep import render
+        from app.database.session import init_db
+
+        get_settings.cache_clear()
+        init_db()
+        render()
+
+    def _render_mkt_page() -> None:
+        from app.config.settings import get_settings
+        from app.dashboard.pages.market_intelligence import render
+        from app.database.session import init_db
+
+        get_settings.cache_clear()
+        init_db()
+        render()
+
+    try:
+        for fn, name in ((_render_iv_page, "Interview"), (_render_mkt_page, "Market")):
+            at_e = AppTest.from_function(fn, default_timeout=15)
+            at_e.run()
+            assert not at_e.exception, f"{name} page (empty) raised: {at_e.exception}"
+
+        with session_scope(db_url) as session:
+            opp = Opportunity(
+                dedup_key=compute_dedup_key("opp", "smoke", "ai"),
+                company_name="Smoke AI",
+                position="GenAI Intern",
+                description="Python, RAG, LLM",
+                official_apply_url="https://example.test/smoke",
+                source_url="https://example.test/smoke",
+            )
+            session.add(opp)
+            session.flush()
+            InterviewPrepEngine().start_mock_session(session, opportunity_id=opp.id)
+            MarketIntelligenceEngine().generate_market_report(session, report_type="weekly")
+
+        for fn, name in ((_render_iv_page, "Interview"), (_render_mkt_page, "Market")):
+            at_p = AppTest.from_function(fn, default_timeout=15)
+            at_p.run()
+            assert not at_p.exception, f"{name} page (populated) raised: {at_p.exception}"
+    finally:
+        dispose_engines()
+        get_settings.cache_clear()

@@ -12,13 +12,13 @@ Last Updated: 2026-12-24
 | **M4: Gmail OAuth & Email Outreach** | Complete | Official Gmail OAuth 2.0 (`gmail.readonly` + `gmail.compose` only), `GmailClient` (draft CRUD + thread reply read), grounded `EmailOutreachEngine`, `Follow-Up Assistant`, `email_repo`, `ensure_m4_columns()`, and 5-tab Email Outreach dashboard; 98/98 tests passing |
 | **M5: LinkedIn Networking Assistant** | Complete | Compliance-first public contact discovery, deterministic 0–100 relevance scoring, grounded `LinkedInMessageGenerator` (5 categories + configurable limits), `networking_repo`, `prepare_due_follow_ups()`, `ensure_m5_columns()`, and 4-tab LinkedIn Networking dashboard; 106/106 tests passing |
 | **M6: Applications, Resume & Skill Gap** | Complete (M6 + M7) | M6 `ApplicationAssistantEngine` + M7 `ResumeIntelligenceEngine` (`pypdf` parsing, versioning, quality & heuristic ATS, M6 reassessment preserving `ResumeAnalysisHistory`) and `SkillGapEngine` (evidence-based classification & learning roadmap); **21 tables**, **119/119 tests passing** |
-| **M7: Interview Prep & Market Intelligence** | Pending (Next) | Role-specific technical Q&A/mock tracking, monthly verified-vs-predicted reports |
-| **M8: LangGraph & Background Scheduler** | Pending | Career Manager orchestration across all 10 agents, APScheduler, retry/recovery |
+| **M7: Interview Prep & Market Intelligence** | Complete (M8) | `InterviewPrepEngine` (9-category grounded questions, 13-topic Java DSA catalog, 6-criteria text mock evaluation, realistic prep roadmaps) & `MarketIntelligenceEngine` (sample-size-aware weekly/monthly reports, evidence-backed recommendations); **27 tables**, **124/124 tests passing** |
+| **M8: LangGraph & Background Scheduler** | Pending (Next) | Career Manager orchestration across all 10 agents, APScheduler, retry/recovery |
 | **M9: Full QA, Security & Cloud Prep** | Pending | End-to-end tests, security audit, Docker/PostgreSQL deployment guide |
 
-## Live Verification Snapshot (Milestone 7 Complete)
-- Database tables verified: **21 / 21** (`resume_analysis_history` added; `resume_versions` & `skills` extended; `PRAGMA integrity_check`: `ok`)
-- Automated tests: **119 / 119 passed** (114 existing + 5 new M7 PDF, versioning, skill gap, M6 reassessment, and dashboard tests)
-- Dashboard pages active: **12 / 13** (all pages except Interview Prep & Market Intelligence)
+## Live Verification Snapshot (Milestone 8 Complete)
+- Database tables verified: **27 / 27** (`interview_sessions`, `interview_questions`, `dsa_practice_records`, `prep_roadmap_tasks`, `market_observations`, `market_reports` added; `PRAGMA integrity_check`: `ok`)
+- Automated tests: **124 / 124 passed** (119 existing + 5 new M8 interview, DSA, market, migration, and dashboard tests)
+- Dashboard pages active: **14 / 14** (including Interview Preparation and Market Intelligence)
 - Live external API status: **Tavily/NVIDIA/Gmail live endpoints not yet tested against real credentials** (`.secrets/` and `.env` absent; mocked/offline responses used)
-- Next milestone: **Interview Prep & Market Intelligence** followed by **LangGraph & Background Scheduler**
+- Next milestone: **LangGraph & Background Scheduler**

@@ -730,3 +730,136 @@ class SystemState(Base, TimestampMixin):
 
     key: Mapped[str] = mapped_column(String(100), primary_key=True)
     value: Mapped[str] = mapped_column(Text, default="", nullable=False)
+
+
+class InterviewSession(Base, TimestampMixin):
+    """Persistent mock or structured interview preparation session."""
+
+    __tablename__ = "interview_sessions"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("ivs"))
+    opportunity_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("opportunities.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    application_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("applications.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    resume_version_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("resume_versions.id", ondelete="SET NULL"), nullable=True
+    )
+    category: Mapped[str] = mapped_column(String(80), default="mixed", nullable=False, index=True)
+    difficulty: Mapped[str] = mapped_column(String(30), default="medium", nullable=False)
+    target_role: Mapped[str] = mapped_column(String(200), default="AI/ML & GenAI Intern", nullable=False)
+    status: Mapped[str] = mapped_column(String(30), default="in_progress", nullable=False, index=True)
+    overall_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    weak_topics: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class InterviewQuestion(Base):
+    """Role-grounded interview question and answer evaluation record."""
+
+    __tablename__ = "interview_questions"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("ivq"))
+    session_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("interview_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    opportunity_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("opportunities.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    category: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    difficulty: Mapped[str] = mapped_column(String(30), default="medium", nullable=False)
+    relevant_skill: Mapped[str] = mapped_column(String(120), default="General", nullable=False)
+    question_text: Mapped[str] = mapped_column(Text, nullable=False)
+    why_it_matters: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    expected_concepts: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    suggested_structure: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    user_project_ref: Mapped[str] = mapped_column(String(250), default="", nullable=False)
+    source_evidence: Mapped[str] = mapped_column(String(500), default="", nullable=False)
+    user_answer: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    evaluation_status: Mapped[str] = mapped_column(String(40), default="pending", nullable=False, index=True)
+    evaluation_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    missing_concepts: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    feedback: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    evaluated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class DSAPracticeRecord(Base, TimestampMixin):
+    """Structured DSA problem & practice history (Java primary)."""
+
+    __tablename__ = "dsa_practice_records"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("dsa"))
+    topic: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    problem_title: Mapped[str] = mapped_column(String(200), nullable=False)
+    language: Mapped[str] = mapped_column(String(40), default="Java", nullable=False)
+    difficulty: Mapped[str] = mapped_column(String(30), default="Medium", nullable=False)
+    problem_statement: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    constraints_text: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    hints: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    expected_approach: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    time_complexity: Mapped[str] = mapped_column(String(80), default="", nullable=False)
+    space_complexity: Mapped[str] = mapped_column(String(80), default="", nullable=False)
+    test_cases: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    status: Mapped[str] = mapped_column(String(30), default="not_started", nullable=False, index=True)
+    user_solution_notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    last_practiced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class PrepRoadmapTask(Base):
+    """Realistic daily/weekly interview preparation task."""
+
+    __tablename__ = "prep_roadmap_tasks"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("prt"))
+    opportunity_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("opportunities.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    cadence: Mapped[str] = mapped_column(String(20), default="daily", nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(250), nullable=False)
+    topic: Mapped[str] = mapped_column(String(120), default="General", nullable=False)
+    target_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    priority: Mapped[str] = mapped_column(String(20), default="medium", nullable=False)
+    status: Mapped[str] = mapped_column(String(30), default="pending", nullable=False, index=True)
+    rationale: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class MarketObservation(Base):
+    """Evidence-backed internship market observation with source provenance."""
+
+    __tablename__ = "market_observations"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("mob"))
+    source_type: Mapped[str] = mapped_column(String(60), default="opportunity_db", nullable=False)
+    source_url: Mapped[str] = mapped_column(String(700), default="", nullable=False)
+    observed_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    company_name: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    role_category: Mapped[str] = mapped_column(String(120), default="AI/ML", nullable=False, index=True)
+    location: Mapped[str] = mapped_column(String(160), default="", nullable=False)
+    duration: Mapped[str] = mapped_column(String(80), default="", nullable=False)
+    stipend_text: Mapped[str] = mapped_column(String(120), default="", nullable=False)
+    skills_mentioned: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    confidence: Mapped[str] = mapped_column(String(20), default="medium", nullable=False)
+    is_mock: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class MarketReport(Base):
+    """Weekly or monthly Career Market Intelligence report."""
+
+    __tablename__ = "market_reports"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("mktr"))
+    report_type: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    period_label: Mapped[str] = mapped_column(String(60), nullable=False)
+    sample_size: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    is_sufficient_sample: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    summary_text: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    metrics: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    recommendations: Mapped[list[dict[str, str]]] = mapped_column(JSON, default=list, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)

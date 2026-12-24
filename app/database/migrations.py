@@ -209,6 +209,15 @@ def ensure_m7_columns(engine: Engine) -> dict[str, object]:
     return {"added_resume_columns": added_res, "added_skill_columns": added_skl}
 
 
+def ensure_m8_tables(engine: Engine) -> dict[str, object]:
+    """Idempotently create Milestone 8 interview preparation and market intelligence tables."""
+    from app.database.base import Base
+    import app.database.models  # noqa: F401
+
+    Base.metadata.create_all(bind=engine)
+    return {"m8_tables_verified": True}
+
+
 def backup_sqlite_database(source_path: Path, backup_path: Path) -> Path:
     """Create a consistent online backup of a SQLite database file."""
     backup_path.parent.mkdir(parents=True, exist_ok=True)

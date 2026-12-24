@@ -254,3 +254,22 @@
 - Full Pytest suite: **119 passed, 0 failed, 0 skipped** (25.11s).
 - CLI `init-db` (2x), `status`, `report`, and `PRAGMA integrity_check` (`ok`): **21 tables** (`resume_analysis_history` added; `resume_versions` & `skills` extended).
 - Live Streamlit `/_stcore/health`: **HTTP 200 `ok`**.
+
+## 2026-12-24 — Milestone 8: Interview Preparation & Career Market Intelligence
+
+### Completed
+- Added 6 M8 tables in `app/database/models.py` (`interview_sessions`, `interview_questions`, `dsa_practice_records`, `prep_roadmap_tasks`, `market_observations`, `market_reports` — **27 domain tables** total) and idempotent `ensure_m8_tables(engine)` in `app/database/migrations.py` wired into `init_db()`.
+- Implemented `app/database/repositories/interview_repo.py` and `app/database/repositories/market_repo.py`.
+- Implemented `app/services/interview_prep/` (`schemas.py`, `question_generator.py`, `evaluator.py`, `dsa_bank.py`, `pipeline.py`):
+  - Role-, resume-, and project-grounded question generation across 9 categories.
+  - 13-topic Java DSA catalog with hints, complexity, test cases, and completion guard requiring solution notes.
+  - Transparent 6-criterion text-based mock interview evaluator with explicit scope disclaimer.
+  - Non-overloading daily/weekly personalized roadmap builder.
+- Implemented `app/services/market_intelligence/` (`schemas.py`, `analyzer.py`): `MarketIntelligenceEngine` syncing `MarketObservation` rows from opportunities, enforcing sample-size honesty (`is_sufficient_sample`), generating weekly/monthly `MarketReport`s, and producing evidence-backed `CareerRecommendation`s.
+- Built `app/dashboard/pages/interview_prep.py` and `app/dashboard/pages/market_intelligence.py`, wired `Market Intelligence` in `app/dashboard/main.py`, and marked `interview_preparation` and `career_market_intelligence` as `Active (M8)` in `app/agents/registry.py`.
+- Added 5 tests in `tests/test_interview_and_market.py` and `tests/test_dashboard_smoke.py`.
+
+### Verification Results
+- Full Pytest suite: **124 passed, 0 failed, 0 skipped** (28.73s).
+- CLI `init-db` (2x), `status`, `report`, and `PRAGMA integrity_check` (`ok`): **27 tables**.
+- Live Streamlit `/_stcore/health`: **HTTP 200 `ok`**.
